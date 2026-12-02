@@ -68,6 +68,12 @@ class Prestador(TenantModel):
     #: Sete dígitos. Vazio = "não tem"; a guia leva 9999999, como a ANS manda.
     cnes = models.CharField('CNES', max_length=7, blank=True)
     ativo = models.BooleanField(default=True)
+    #: O estabelecimento é de um endereço (`docs/specs/2026-12-02-unidades.md`).
+    #: Nulo = serve a qualquer unidade, que é o estado de todo prestador antes
+    #: das unidades — e por isso não é carimbado.
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
 
     class Meta(TenantModel.Meta):
         verbose_name = 'prestador'

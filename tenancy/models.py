@@ -439,8 +439,125 @@ class ClinicProfile(TenantModel):
             cep = f'{digitos[:5]}-{digitos[5:]}'
         return ' — '.join(p for p in [street, place, cep] if p)
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # Enquanto a tela de Unidades não existe (Entrega 1 de
+        # `docs/specs/2026-12-02-unidades.md`), quem edita o endereço é esta
+        # tela, e quem o imprime já é a unidade principal: o perfil se copia
+        # nela a cada gravação. Com isso o papel não muda, e voltar o código à
+        # versão anterior continua imprimindo o endereço certo — o perfil
+        # segue sendo a fonte. Gravação só do logotipo ou do portal não toca
+        # no endereço e não copia nada.
+        campos = kwargs.get('update_fields')
+        if campos is None or set(campos) & set(CAMPOS_DO_LUGAR):
+            from .unidades import espelhar_perfil
+
+            espelhar_perfil(self)
+
     def __str__(self):
         return f'Identidade de {self.tenant_id}'
+
+
+#: O que é do **lugar** — e por isso passa do perfil para a unidade. Os nomes
+#: são os mesmos nos dois modelos de propósito: a declaração, o timbre e as
+#: mensagens leem os mesmos atributos de um ou de outro.
+CAMPOS_DO_LUGAR = (
+    'address_line', 'address_district', 'city', 'state', 'postal_code', 'phone', 'email',
+)
+
+
+class Unidade(TenantModel):
+    """Um endereço onde a clínica atende (`docs/specs/2026-12-02-unidades.md`).
+
+    A clínica (`Tenant`) é a pessoa jurídica: contrato, controlador perante a
+    LGPD, cadastro de pacientes, prontuário, financeiro. A unidade é o
+    **lugar** — o endereço que sai no papel, o telefone que o paciente liga, a
+    agenda que o médico cumpre ali. É a revisão da DEC-16 ("um cadastro por
+    CNPJ"): uma segunda unidade não é uma segunda clínica, porque com duas
+    clínicas o paciente atendido nos dois endereços teria duas fichas e dois
+    prontuários.
+
+    Os campos do lugar têm **os mesmos nomes** dos de `ClinicProfile`, e
+    `address_summary()` monta a mesma linha: quem lia o perfil passa a ler a
+    unidade sem que o papel mude uma vírgula (regra UN-01, cobrada por
+    `checks/check_unidade_unica_igual.py`).
+
+    Toda clínica tem **exatamente uma principal**, e o banco garante. Unidade
+    não se apaga, arquiva-se (`ativa`): horário, documento e cobrança antigos
+    apontam para ela, e a declaração de 2026 tem de sair com o endereço de
+    2026.
+    """
+
+    nome = models.CharField(max_length=80)
+    principal = models.BooleanField(default=False)
+    ativa = models.BooleanField(default=True)
+
+    address_line = models.CharField(max_length=255, blank=True)
+    address_district = models.CharField(max_length=120, blank=True)
+    city = models.CharField(max_length=120, blank=True)
+    state = models.CharField(max_length=2, blank=True)
+    postal_code = models.CharField(max_length=9, blank=True)
+    phone = models.CharField(max_length=20, blank=True)
+    email = models.EmailField(max_length=254, blank=True)
+
+    #: CNPJ do estabelecimento, quando a unidade é filial com inscrição
+    #: própria — **só com a mesma raiz** (oito primeiros caracteres) da
+    #: clínica: filial é a mesma pessoa jurídica (decisão D4). Outra raiz é
+    #: outra empresa, e outra empresa é outra clínica. Vazio = o da clínica.
+    cnpj = models.CharField(max_length=14, blank=True)
+    #: Cadastro Nacional de Estabelecimentos de Saúde: é do endereço, não da
+    #: empresa — a LME e a guia TISS pedem o do lugar onde se atendeu.
+    cnes = models.CharField(max_length=7, blank=True)
+    ordem = models.PositiveSmallIntegerField(default=0)
+
+    class Meta(TenantModel.Meta):
+        constraints = TenantModel.Meta.constraints + [
+            models.UniqueConstraint(
+                fields=['tenant'], condition=models.Q(principal=True),
+                name='tenancy_unidade_uma_principal',
+                violation_error_message='A clínica já tem uma unidade principal.',
+            ),
+            models.UniqueConstraint(
+                models.F('tenant'), Lower('nome'), name='tenancy_unidade_nome_uniq',
+                violation_error_message='Já existe uma unidade com este nome.',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(principal=False) | models.Q(ativa=True),
+                name='tenancy_unidade_principal_ativa',
+                violation_error_message='A unidade principal não pode ser arquivada.',
+            ),
+        ]
+        ordering = ['-principal', 'ordem', 'nome']
+
+    def clean(self):
+        from base.validators import normalizar_cnpj
+
+        self.cnpj = normalizar_cnpj(self.cnpj)
+        if self.cnpj:
+            if not is_valid_cnpj(self.cnpj):
+                raise ValidationError({'cnpj': 'CNPJ inválido. Confira os quatorze caracteres.'})
+            raiz = (Tenant.objects.filter(id=self.tenant_id).values_list('cnpj', flat=True).first() or '')[:8]
+            if not raiz:
+                raise ValidationError({'cnpj': (
+                    'Esta organização é cadastrada por CPF; a unidade não tem CNPJ próprio.'
+                )})
+            if self.cnpj[:8] != raiz:
+                raise ValidationError({'cnpj': (
+                    'O CNPJ da unidade precisa ter a mesma raiz (os oito primeiros caracteres) '
+                    'do CNPJ da clínica. Outra empresa é cadastrada como outra clínica.'
+                )})
+        self.cnes = re.sub(r'\D', '', self.cnes or '')
+        if self.cnes and len(self.cnes) != 7:
+            raise ValidationError({'cnes': 'O CNES tem sete dígitos.'})
+        if self.principal and not self.ativa:
+            raise ValidationError({'ativa': 'A unidade principal não pode ser arquivada.'})
+
+    def address_summary(self):
+        """A mesma linha de `ClinicProfile.address_summary` — e tem de ser."""
+        return ClinicProfile.address_summary(self)
+
+    def __str__(self):
+        return self.nome
 
 
 class InvitationPurpose(models.TextChoices):

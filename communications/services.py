@@ -841,15 +841,24 @@ def deliver_return_reminder(scheduled_return):
     autorizado, que é informação e não falha: significa que a secretária
     precisa ligar.
     """
-    from tenancy.models import ClinicProfile
+    from tenancy.models import Unidade
+    from tenancy.unidades import id_do_atendimento, principal
 
     paciente = scheduled_return.patient
     contatos = _contatos_para_aviso(paciente)
     if not contatos:
         return []
 
-    perfil = ClinicProfile.objects.filter(tenant_id=scheduled_return.tenant_id).first()
-    telefone = (getattr(perfil, 'phone', '') or '').strip()
+    # O telefone de onde o paciente foi atendido: é lá que ele marca o
+    # retorno.
+    unidade_id = (
+        id_do_atendimento(scheduled_return.origin_encounter_id)
+        if scheduled_return.origin_encounter_id else None
+    )
+    unidade = (
+        Unidade.objects.filter(id=unidade_id).first() if unidade_id else None
+    ) or principal(scheduled_return.tenant_id)
+    telefone = (unidade.phone or '').strip()
     medico = scheduled_return.physician_membership.user.get_full_name()
     mensagem = RETURN_EMAIL_TEMPLATE.format(
         patient=paciente.full_name.split()[0],
@@ -993,7 +1002,18 @@ def confirmation_contacts(appointment, channel):
 
 
 def _contato_e_endereco_da_clinica(tenant):
-    """Telefone, endereço e mapa cadastrados na identidade da clínica.
+    """Telefone, endereço e mapa da unidade principal — para o que não tem horário.
+
+    A prévia do texto do WhatsApp na tela de Integrações, por exemplo. O que
+    tem horário usa `_contato_e_endereco(unidade do horário)`.
+    """
+    from tenancy.unidades import principal
+
+    return _contato_e_endereco(principal(tenant.id))
+
+
+def _contato_e_endereco(unidade):
+    """Telefone, endereço e mapa do lugar onde o paciente vai ser atendido.
 
     Sem ele, a mensagem diz "ligue para a clínica" e a pessoa tem de
     procurar o número. Com ele, a instrução é acionável no próprio texto —
@@ -1003,18 +1023,15 @@ def _contato_e_endereco_da_clinica(tenant):
     nascer, e uma confirmação de horário não deve falhar porque ninguém
     preencheu o cadastro ainda.
     """
-    # `ClinicProfile.objects.filter(tenant_id=...)`, e nao um acessor
-    # reverso: o relacionamento nao declara `related_name`, entao
-    # `tenant.clinic_profile` nao existe -- `getattr` com `None` devolvia
-    # sempre `None` e o telefone nunca entrava na mensagem, em silencio. E
-    # a forma que o resto do codigo ja usa (`documents/pdf/common.py`).
-    from tenancy.models import ClinicProfile
-
-    perfil = ClinicProfile.objects.filter(tenant_id=tenant.id).first()
-    if perfil is None:
+    # Desde as unidades (`docs/specs/2026-12-02-unidades.md`) o lugar vem
+    # da unidade, e não mais do `ClinicProfile`: com dois endereços, o
+    # paciente tem de receber o da consulta dele. A clínica que nunca abriu
+    # a identidade tem a principal em branco, e a mensagem sai sem endereço
+    # e sem telefone, como saía.
+    if unidade is None:
         return '', '', ''
-    telefone = (perfil.phone or '').strip()
-    endereco = perfil.address_summary().strip()
+    telefone = (unidade.phone or '').strip()
+    endereco = unidade.address_summary().strip()
     mapa = (
         f'https://www.google.com/maps/search/?api=1&query={quote_plus(endereco)}'
         if endereco else ''
@@ -1072,7 +1089,9 @@ def _confirmation_message(appointment, channel, motivo='booked'):
         appointment.physician_membership.user.get_full_name()
         or appointment.physician_membership.user.email
     )
-    telefone, endereco, mapa = _contato_e_endereco_da_clinica(tenant)
+    from tenancy.unidades import do_horario
+
+    telefone, endereco, mapa = _contato_e_endereco(do_horario(appointment))
     when = timezone.localtime(appointment.starts_at).strftime('%d/%m/%Y às %H:%M')
     if channel == DeliveryChannel.EMAIL:
         if endereco:

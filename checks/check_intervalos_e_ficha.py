@@ -380,7 +380,15 @@ try:
         user_id=medico.user_id, tenant_id=medico.tenant_id, membership_id=medico.id,
         permissions=frozenset(), request_id=_uuid.uuid4(),
     )
-    f = formulario(pausa_1_inicio='11:40', pausa_1_fim='12:00', pausa_1_motivo='Almoço')
+    # Com "Substituir" marcado (o padrão da tela) e sem prazo. Até 2026-12-02
+    # esta seção publicava sem substituir, por cima da grade de segunda que já
+    # existia — as duas regras empilhavam, e `day_grid` sumia com metade das
+    # células em silêncio; hoje isso é recusado (`RegraSobreposta`). E com o
+    # prazo de um ano a pausa nova nascia com data final, então a contagem
+    # abaixo (`ends_on__isnull=True`) olhava a pausa antiga e não media a
+    # substituição que promete medir.
+    f = formulario(pausa_1_inicio='11:40', pausa_1_fim='12:00', pausa_1_motivo='Almoço',
+                   replace_existing='on', horizon='')
     assert f.is_valid(), f.errors
     dados = dict(f.cleaned_data, pausas=f.pausas_declaradas())
     resultado = publish_weekly_schedule(ctx, medico, dados)

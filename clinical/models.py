@@ -79,6 +79,14 @@ class Encounter(TenantModel):
     appointment = models.ForeignKey(
         'scheduling.Appointment', on_delete=models.SET_NULL, null=True, blank=True, related_name='encounters',
     )
+    #: Onde o atendimento aconteceu (`docs/specs/2026-12-02-unidades.md`):
+    #: a do horário, quando há um; senão a principal. É o que dá endereço ao
+    #: papel do atendimento sem horário (o encaixe fora da agenda). Anulável
+    #: até a Entrega 4 — a migração do iClin grava por `bulk_create`, que não
+    #: passa pelo `save()`.
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
     occurred_at = models.DateTimeField()
     chief_complaint = models.TextField(max_length=20000, blank=True)
     hpi = models.TextField(max_length=20000, blank=True)
@@ -187,6 +195,13 @@ class Encounter(TenantModel):
     def clean(self):
         if self.status == EncounterStatus.FINALIZED and not self.finalized_at:
             raise ValidationError({'finalized_at': 'Obrigatório para finalizar o atendimento.'})
+
+    def save(self, *args, **kwargs):
+        if self.unidade_id is None:
+            from tenancy.unidades import carimbar, id_do_horario
+
+            carimbar(self, kwargs, id_do_horario(self.appointment_id) if self.appointment_id else None)
+        super().save(*args, **kwargs)
 
     def is_editable(self):
         return self.status != EncounterStatus.FINALIZED

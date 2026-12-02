@@ -111,6 +111,9 @@ EXCECOES_NA_TELA = {
     # Desfazer o check-in (scheduling/services.py, 2026-12-01): as recusas
     # dizem em português o que impede e onde se corrige.
     'CheckInNaoDesfeito',
+    # A grade que cruza outra do mesmo médico (scheduling/publishing.py,
+    # 2026-12-02): diz qual regra e o que fazer.
+    'RegraSobreposta',
     # Os comunicados do console (notifications/comunicados.py), em português.
     'ComunicadoRecusado',
 }

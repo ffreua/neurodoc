@@ -251,10 +251,14 @@ def _clinica(document):
 
 
 def _emitente(document):
+    from tenancy.unidades import do_documento
+
     perfil = document.physician.user.physician_profile
-    clinica = _clinica(document)
-    endereco = (clinica.address_summary() if clinica else '') or perfil.professional_address or ''
-    telefone = (clinica.phone if clinica else '') or perfil.professional_phone or ''
+    # O endereço do emitente é o da unidade do documento; sem a identidade
+    # da clínica aberta, o do médico, como sempre foi.
+    lugar = do_documento(document) if _clinica(document) else None
+    endereco = (lugar.address_summary() if lugar else '') or perfil.professional_address or ''
+    telefone = (lugar.phone if lugar else '') or perfil.professional_phone or ''
     return [
         perfil.professional_name,
         f'CRM {perfil.crm_number} / {perfil.crm_state}',

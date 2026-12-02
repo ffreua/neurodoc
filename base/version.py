@@ -467,7 +467,22 @@ carimbá-la na publicação.
 #: uma caixa para cada, no pré-cadastro e no paciente já cadastrado, com o
 #: WhatsApp gravado com data e procedência. Sem migração.
 
-VERSION = '1.66'
+#: A **1.67** (2026-12-02, junto com o ProntDoc 1.22.0): a **fundação das unidades**
+#: (Entrega 1 de `docs/specs/2026-12-02-unidades.md`, que revê a DEC-16). Toda
+#: clínica ganha a sua **unidade principal**, com o endereço, o telefone e o
+#: e-mail copiados da identidade, e o papel e as mensagens passam a ler o lugar
+#: da unidade — com uma unidade, sem mudar uma vírgula (`check_unidade_unica_igual`).
+#: Horário, regra de horário, atendimento, documento, cobrança e agenda de exame
+#: gravam a unidade, com a chave composta no banco. Nada novo na tela ainda. E
+#: três correções que valem para todos: o **feriado estadual e municipal** passa
+#: a ser oferecido pela cidade da unidade (lia uma configuração que nenhuma tela
+#: gravava), a **grade que cruza outra** do mesmo médico é recusada com o caminho
+#: (sumia metade das células sem aviso), e **"Sem prazo (até eu mudar)"** em
+#: Configurar horários funciona (era recusado como "obrigatório"). Migrações em
+#: `tenancy`, `scheduling`, `clinical`, `documents`, `finance`, `agenda_exames` e
+#: `tiss`.
+
+VERSION = '1.67'
 
 #: Nome do marco, quando houver. Aparece ao lado da versão nas telas de
 #: instalação; vazio não mostra nada, e é o padrão — inventar um apelido

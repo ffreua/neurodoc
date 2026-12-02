@@ -23,7 +23,7 @@ de S01-T01 e é atualizado sempre que uma pendência é resolvida ou uma decisã
 | DEC-13 / CR-13 | Três redes pré-criadas; interna com `docker network create --internal`; stack apenas referencia redes externas | A propriedade efetiva Internal deve ser inspecionada |
 | DEC-14 / CR-14 | **Superada pela DEC-53.** A captura usava agente local de importação de pasta pareado à sessão clínica | Registro histórico; não é funcionalidade vigente |
 | DEC-15 | Sessão seleciona tenant em `neurodoc.app.br/app/`; subdomínios opcionais são aliases registrados, sem inferência de permissão | Simplifica início; wildcard TLS permanece |
-| DEC-16 | Um tenant por CNPJ cadastrado; filiais jurídicas distintas podem ter tenants distintos | Política proposta; revisão antes do onboarding se houver unidades com mesmo CNPJ |
+| DEC-16 | Um tenant por **pessoa jurídica**; os endereços dela são **unidades** do mesmo tenant (filial com CNPJ da mesma raiz incluída); empresa com outra raiz de CNPJ é outra clínica | **Revista em 2026-12-02** pelo titular: `docs/specs/2026-12-02-unidades.md` (decisões D1–D8). Até ali: "um tenant por CNPJ; filiais jurídicas distintas podem ter tenants distintos — revisão antes do onboarding se houver unidades com mesmo CNPJ" |
 | DEC-17 | SSR com Django Templates, JavaScript pequeno e SSE; ASGI/Uvicorn em produção | Evitar SPA sem necessidade |
 | DEC-18 | Redis: resultados DB 0, cache DB 1, eventos transitórios DB 2; fonte clínica definitiva no PostgreSQL | Separação lógica não é fronteira de segurança |
 | DEC-19 | PostgreSQL 17, roles separadas para migração e execução, nenhum superuser no Django | App recebe credencial de DDL por exigir migrations no entrypoint; risco residual documentado |

@@ -13,6 +13,7 @@ from django.utils.cache import add_never_cache_headers
 from django.views import View
 
 from audit.services import record_audit_event
+from tenancy import unidades
 
 from . import portal, portal_retorno
 from .models import DocumentRequestKind
@@ -61,6 +62,7 @@ class PortalBaseView(View):
         ), status=403)
 
     def base_context(self, **extra):
+        lugar = unidades.principal(self.tenant.id)
         context = {
             'slug': self.slug,
             'clinic_name': self.tenant.trade_name or self.tenant.legal_name,
@@ -79,8 +81,10 @@ class PortalBaseView(View):
             # precisa dizer como marcar a consulta que destrava o pedido.
             # Recusar sem oferecer o caminho seguinte joga o paciente de
             # volta na busca do Google.
-            'clinic_phone': self.clinic.phone,
-            'clinic_email': self.clinic.email,
+            # O da unidade principal: o portal é da clínica, não de um
+            # endereço (`docs/specs/2026-12-02-unidades.md`).
+            'clinic_phone': lugar.phone,
+            'clinic_email': lugar.email,
         }
         context.update(extra)
         return context

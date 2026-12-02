@@ -149,10 +149,14 @@ def normalizar_telefone(telefone):
     return None
 
 
-def _dados_da_clinica(tenant):
-    from .services import _contato_e_endereco_da_clinica
+def _dados_da_clinica(tenant, unidade=None):
+    """Nome, endereço e telefone — os da unidade do horário, quando há um."""
+    from .services import _contato_e_endereco, _contato_e_endereco_da_clinica
 
-    telefone, endereco, _mapa = _contato_e_endereco_da_clinica(tenant)
+    if unidade is None:
+        telefone, endereco, _mapa = _contato_e_endereco_da_clinica(tenant)
+    else:
+        telefone, endereco, _mapa = _contato_e_endereco(unidade)
     return {
         'clinica': tenant.trade_name or tenant.legal_name or 'clínica',
         'endereco': endereco,
@@ -180,8 +184,10 @@ def texto_da_clinica(tenant, endereco=''):
 
 def mensagem(appointment):
     """O texto pronto para o horário, com os dados de agora."""
+    from tenancy.unidades import do_horario
+
     tenant = appointment.tenant
-    clinica = _dados_da_clinica(tenant)
+    clinica = _dados_da_clinica(tenant, do_horario(appointment))
     quando = timezone.localtime(appointment.starts_at)
     medico = appointment.physician_membership.user
     valores = {

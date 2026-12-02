@@ -126,6 +126,14 @@ class MedicalDocument(TenantModel):
     physician = models.ForeignKey(
         'tenancy.Membership', on_delete=models.PROTECT, related_name='medical_documents',
     )
+    #: A unidade cujo endereço sai no papel (`docs/specs/2026-12-02-unidades.md`,
+    #: UN-04). Gravada **uma vez, ao nascer o rascunho**, pela cadeia de
+    #: `tenancy.unidades`: a do atendimento, senão a principal. Sem ela, o
+    #: rascunho redesenhado na emissão pegaria o endereço de onde a
+    #: secretária está agora, e não o da consulta.
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
     document_number = models.CharField(max_length=64, blank=True)
     version = models.PositiveIntegerField(default=1)
     kind = models.CharField(max_length=40, choices=MedicalDocumentKind.choices)
@@ -175,6 +183,23 @@ class MedicalDocument(TenantModel):
         indexes = [
             models.Index(fields=['tenant', 'patient'], name='documents_meddoc_patient_idx'),
         ]
+
+    def save(self, *args, **kwargs):
+        if self.unidade_id is None:
+            from tenancy.unidades import carimbar, id_do_atendimento
+
+            # A retificação e o "refazer como impressa" herdam a unidade do
+            # original: o papel corrigido sai do mesmo endereço.
+            origem = None
+            if self.replaces_document_id:
+                origem = (
+                    MedicalDocument.objects.filter(id=self.replaces_document_id)
+                    .values_list('unidade_id', flat=True).first()
+                )
+            if origem is None and self.encounter_id:
+                origem = id_do_atendimento(self.encounter_id)
+            carimbar(self, kwargs, origem)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.document_number or f'{self.kind} draft ({self.id})'

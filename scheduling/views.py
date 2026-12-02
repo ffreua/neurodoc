@@ -452,7 +452,14 @@ class ScheduleSettingsSaveView(ScheduleConfigView):
                 ScheduleSettingsView()._context(request, doctor, schedule_form=form),
             )
         dados = dict(form.cleaned_data, pausas=form.pausas_declaradas())
-        result = publishing.publish_weekly_schedule(request.access_context, doctor, dados)
+        try:
+            result = publishing.publish_weekly_schedule(request.access_context, doctor, dados)
+        except publishing.RegraSobreposta as exc:
+            form.add_error(None, str(exc))
+            return render(
+                request, 'scheduling/settings.html',
+                ScheduleSettingsView()._context(request, doctor, schedule_form=form),
+            )
         ends_on = form.cleaned_data.get('ends_on')
         until = f'até {ends_on.strftime("%d/%m/%Y")}' if ends_on else 'sem prazo'
         quantas_pausas = len(dados['pausas'])
@@ -1900,7 +1907,7 @@ class AttendanceStatementView(TenantScopedView):
         return self._folha(request, appointment_id, imprimir=True)
 
     def _folha(self, request, appointment_id, imprimir):
-        from tenancy.models import ClinicProfile
+        from tenancy.unidades import do_horario
 
         from .declaracao import horarios, registrar_emissao
         from .models import Appointment
@@ -1932,9 +1939,9 @@ class AttendanceStatementView(TenantScopedView):
             'patient': appointment.patient,
             'dados': dados,
             'acompanhante': acompanhante,
-            'clinica': ClinicProfile.objects.filter(
-                tenant_id=request.access_context.tenant_id,
-            ).first(),
+            # O endereço da declaração é o de onde o paciente compareceu: a
+            # unidade do horário (`docs/specs/2026-12-02-unidades.md`).
+            'clinica': do_horario(appointment),
             'tenant': appointment.tenant,
             'imprimir': emitido,
             'emitida_em': timezone.localtime(),

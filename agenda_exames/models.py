@@ -65,6 +65,13 @@ class Recurso(TenantModel):
         'tiss.ProfissionalTiss', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
     )
     ativo = models.BooleanField(default=True)
+    #: A sala onde o equipamento está (`docs/specs/2026-12-02-unidades.md`):
+    #: a reserva e a cobrança do exame herdam dela, e o lembrete leva o
+    #: endereço dela. A trava contra duas reservas ao mesmo tempo continua por
+    #: recurso.
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
 
     class Meta(TenantModel.Meta):
         verbose_name = 'agenda de exame'
@@ -75,6 +82,12 @@ class Recurso(TenantModel):
                 name='agenda_exames_recurso_duracao',
             ),
         ]
+
+    def save(self, *args, **kwargs):
+        from tenancy.unidades import carimbar
+
+        carimbar(self, kwargs)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.nome

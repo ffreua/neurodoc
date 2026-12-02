@@ -41,6 +41,31 @@ class PublishError(Exception):
     pass
 
 
+class RegraSobreposta(PublishError):
+    """A grade nova cruza uma regra que continua valendo para o médico.
+
+    Até 2026-12-02 isso passava: as duas regras iam ao banco e
+    `availability.day_grid` descartava em silêncio a célula que se sobrepunha
+    a outra já desenhada — metade da agenda sumia sem aviso. Com unidades
+    (`docs/specs/2026-12-02-unidades.md`), o cruzamento seria o médico em dois
+    endereços no mesmo horário. A mensagem diz qual regra e o que fazer.
+    """
+
+
+_DIAS = ('segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo')
+
+
+def _sobrepostas(membership, weekdays, starts_on, ends_on, local_start, local_end):
+    """Regras do médico que valem no mesmo dia, na mesma vigência e no mesmo horário."""
+    candidatas = AvailabilityRule.objects.filter(
+        physician_membership=membership, weekday__in=weekdays,
+        local_start__lt=local_end, local_end__gt=local_start,
+    ).filter(models_ends_on_ok(starts_on))
+    if ends_on is not None:
+        candidatas = candidatas.filter(starts_on__lte=ends_on)
+    return list(candidatas.order_by('weekday', 'local_start'))
+
+
 def _aware(day, time_value):
     naive = datetime.combine(day, time_value)
     return timezone.make_aware(naive) if timezone.is_naive(naive) else naive
@@ -168,16 +193,20 @@ def holidays_to_review(context, membership, start, end):
 def _practice_place(membership):
     """UF e município onde o médico atende, para o feriado local valer.
 
-    Vem do endereço da organização: é onde o consultório está. Sem endereço
-    cadastrado, só os feriados nacionais se aplicam — o que é o
-    comportamento correto, e não um chute de localidade.
+    Vem do endereço da unidade (`docs/specs/2026-12-02-unidades.md`): é onde
+    o consultório está. Sem endereço cadastrado, só os feriados nacionais se
+    aplicam — o que é o comportamento correto, e não um chute de localidade.
+
+    Até 2026-12-02 este comentário dizia "do endereço da organização" e o
+    código lia `Tenant.settings['state'/'city']`, **que nenhuma tela
+    grava**: feriado estadual ou municipal cadastrado pela clínica nunca era
+    oferecido na revisão. O endereço existia o tempo todo, na identidade da
+    clínica.
     """
-    tenant = membership.tenant
-    settings_blob = tenant.settings or {}
-    return (
-        (settings_blob.get('state') or '').strip(),
-        (settings_blob.get('city') or '').strip(),
-    )
+    from tenancy.unidades import principal
+
+    unidade = principal(membership.tenant_id)
+    return (unidade.state or '').strip(), (unidade.city or '').strip()
 
 
 @transaction.atomic
@@ -325,6 +354,18 @@ def publish_weekly_schedule(context, membership, data):
                 pausa.full_clean()
                 pausa.save(update_fields=['ends_on'])
             pausas_encerradas += 1
+
+    conflito = _sobrepostas(
+        membership, weekdays, starts_on, ends_on, data['local_start'], data['local_end'],
+    )
+    if conflito:
+        regra = conflito[0]
+        raise RegraSobreposta(
+            f'Já existe horário de atendimento na {_DIAS[regra.weekday]}, das '
+            f'{regra.local_start.strftime("%H:%M")} às {regra.local_end.strftime("%H:%M")}, '
+            f'valendo desde {regra.starts_on.strftime("%d/%m/%Y")}. Marque "Substituir o que já existe '
+            'nesses dias" para trocá-lo, ou escolha um horário que não se cruze com ele.'
+        )
 
     created = []
     pausas_criadas = []

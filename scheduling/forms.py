@@ -125,7 +125,14 @@ class WeeklyScheduleForm(forms.Form):
     starts_on = forms.DateField(
         label='Vale a partir de', widget=HTML5DateInput(), initial=date.today,
     )
-    horizon = forms.ChoiceField(label='Por quanto tempo', choices=HORIZON_CHOICES, initial='365')
+    #: `required=False` porque "Sem prazo (até eu mudar)" **é** o valor vazio.
+    #: Obrigatório, o campo recusava justamente essa opção com "Este campo é
+    #: obrigatório", e o ramo do `clean` que trata o sem prazo nunca era
+    #: alcançado (achado em 2026-12-02, no roteiro das unidades). O `<select>`
+    #: sempre manda um valor; vazio é a escolha, não a falta dela.
+    horizon = forms.ChoiceField(
+        label='Por quanto tempo', choices=HORIZON_CHOICES, initial='365', required=False,
+    )
     ends_on = forms.DateField(
         label='Data final', required=False, widget=HTML5DateInput(),
         help_text='Só quando "Escolher a data final" estiver selecionado.',

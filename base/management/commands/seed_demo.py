@@ -72,7 +72,11 @@ class Command(BaseCommand):
             )
             if created:
                 counts['tenants'] += 1
-            elif tenant.plan != plan:
+            # A unidade principal, como em toda clínica criada pelo sistema.
+            from tenancy.unidades import garantir_principal
+
+            garantir_principal(tenant.id)
+            if tenant.plan != plan and not created:
                 tenant.plan = plan
                 tenant.save(update_fields=['plan'])
             # O roteiro de exame vem junto, como vem em qualquer clínica

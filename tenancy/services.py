@@ -157,6 +157,11 @@ def accept_platform_invitation(token, email, password, legal_name, documento, tr
         tiss_automatico = liberar_tiss_pelo_plano(tenant)
     tenant.full_clean()
     tenant.save()
+    # A clínica nasce com o seu primeiro lugar (`docs/specs/2026-12-02-unidades.md`):
+    # tudo o que vai ao papel e à mensagem lê a unidade.
+    from .unidades import garantir_principal
+
+    garantir_principal(tenant.id)
     membership = Membership.objects.create(
         tenant=tenant, user=user, roles=[Role.OWNER],
         status=MembershipStatus.ACTIVE, activated_at=timezone.now(),

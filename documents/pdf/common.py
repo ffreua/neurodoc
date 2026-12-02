@@ -174,13 +174,20 @@ def _letterhead(document, clinic):
 
     right = []
     if clinic is not None:
+        from tenancy.unidades import do_documento
+
         tenant = document.tenant
         name = tenant.trade_name or tenant.legal_name
         right.append(Paragraph(texto_seguro(name), CLINIC_NAME_STYLE))
-        endereco = clinic.address_summary()
+        # O lugar é o da unidade do documento (endereço, telefone, e-mail);
+        # a marca é da clínica (logotipo, site). O bloco continua só para a
+        # clínica que tem a identidade aberta — a que nunca a abriu sai sem
+        # ele, como sempre saiu (`check_unidade_unica_igual`).
+        lugar = do_documento(document)
+        endereco = lugar.address_summary()
         if endereco:
             right.append(Paragraph(texto_seguro(endereco), SMALL_STYLE))
-        contato = ' · '.join(p for p in [clinic.phone, clinic.email, clinic.website] if p)
+        contato = ' · '.join(p for p in [lugar.phone, lugar.email, clinic.website] if p)
         if contato:
             right.append(Paragraph(texto_seguro(contato), SMALL_STYLE))
         right.append(Spacer(1, 0.15 * cm))

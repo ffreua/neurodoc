@@ -110,6 +110,13 @@ class Receivable(TenantModel):
         'tenancy.Membership', on_delete=models.PROTECT, null=True, blank=True,
         related_name='+',
     )
+    #: A unidade de onde veio a cobrança (`docs/specs/2026-12-02-unidades.md`):
+    #: herdada do horário, do atendimento ou do recurso do exame. Gravada aqui
+    #: porque a cobrança não tem coluna de médico nem de lugar — sem ela, o
+    #: financeiro por unidade teria de adivinhar pela origem a cada consulta.
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
 
     class Meta(TenantModel.Meta):
         constraints = TenantModel.Meta.constraints + [
@@ -144,6 +151,25 @@ class Receivable(TenantModel):
                 name='fin_recv_visible_comp_idx',
             ),
         ]
+
+    def save(self, *args, **kwargs):
+        if self.unidade_id is None:
+            from tenancy.unidades import carimbar, id_do_atendimento, id_do_horario
+
+            origem = None
+            if self.appointment_id:
+                origem = id_do_horario(self.appointment_id)
+            if origem is None and self.encounter_id:
+                origem = id_do_atendimento(self.encounter_id)
+            if origem is None and self.reserva_exame_id:
+                from agenda_exames.models import Reserva
+
+                origem = (
+                    Reserva.objects.filter(id=self.reserva_exame_id)
+                    .values_list('recurso__unidade_id', flat=True).first()
+                )
+            carimbar(self, kwargs, origem)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         origin = self.encounter_id or self.appointment_id or self.reserva_exame_id

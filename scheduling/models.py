@@ -84,6 +84,14 @@ class AvailabilityRule(TenantModel):
     slot_minutes = models.PositiveSmallIntegerField()
     buffer_minutes = models.PositiveSmallIntegerField(default=0)
     appointment_type = models.CharField(max_length=40, choices=AppointmentType.choices, default=AppointmentType.OTHER)
+    #: Onde o médico atende neste dia e horário
+    #: (`docs/specs/2026-12-02-unidades.md`). Anulável até a Entrega 4 —
+    #: coluna obrigatória na mesma versão que a cria quebraria a réplica
+    #: antiga do `app` durante o deploy —, e preenchida pelo `save()`
+    #: (`tenancy.unidades.carimbar`) enquanto isso.
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
 
     def clean(self):
         if not (0 <= self.weekday <= 6):
@@ -94,6 +102,12 @@ class AvailabilityRule(TenantModel):
             raise ValidationError({'slot_minutes': 'Informe um valor maior que zero.'})
         if self.ends_on and self.ends_on < self.starts_on:
             raise ValidationError({'ends_on': 'A data de término não pode ser anterior à de início.'})
+
+    def save(self, *args, **kwargs):
+        from tenancy.unidades import carimbar
+
+        carimbar(self, kwargs)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f'{self.physician_membership_id} weekday={self.weekday} {self.local_start}-{self.local_end}'
@@ -145,6 +159,11 @@ class RecurringBreak(TenantModel):
     #: da grade: buraco sem motivo na agenda faz a secretária ligar para
     #: perguntar se pode encaixar.
     reason = models.CharField(max_length=80, blank=True)
+    #: A pausa é publicada com a regra e é da unidade dela (ver
+    #: `AvailabilityRule.unidade`).
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
 
     class Meta(TenantModel.Meta):
         constraints = TenantModel.Meta.constraints
@@ -155,6 +174,12 @@ class RecurringBreak(TenantModel):
             ),
         ]
         ordering = ['weekday', 'local_start']
+
+    def save(self, *args, **kwargs):
+        from tenancy.unidades import carimbar
+
+        carimbar(self, kwargs)
+        super().save(*args, **kwargs)
 
     def clean(self):
         if not (0 <= self.weekday <= 6):
@@ -204,10 +229,26 @@ class ScheduleBlock(TenantModel):
     kind = models.CharField(max_length=40, choices=ScheduleBlockKind.choices)
     reason = models.CharField(max_length=255, blank=True)
     override_rule = models.BooleanField(default=True)
+    #: Só o horário incluído e o excluído são de um lugar (a célula é de uma
+    #: unidade). Férias, bloqueio de período e feriado nacional são do
+    #: **médico** — ele não atende em lugar nenhum — e ficam nulos.
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
+
+    #: Os tipos que pertencem a uma unidade.
+    TIPOS_DO_LUGAR = ('extra_availability', 'removed_slot')
 
     def clean(self):
         if self.start_at >= self.end_at:
             raise ValidationError({'end_at': 'O fim do bloqueio deve ser depois do início.'})
+
+    def save(self, *args, **kwargs):
+        if self.kind in self.TIPOS_DO_LUGAR:
+            from tenancy.unidades import carimbar
+
+            carimbar(self, kwargs)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f'{self.kind} {self.start_at}—{self.end_at}'
@@ -317,6 +358,13 @@ class Appointment(TenantModel):
     teleatendimento_link = models.URLField(
         'link do vídeo', max_length=500, blank=True, default='', db_default='',
     )
+    #: Onde o horário acontece (`docs/specs/2026-12-02-unidades.md`): o
+    #: endereço do aviso, da declaração e do papel. A trava contra dois
+    #: horários ao mesmo tempo continua **por médico**, e não por unidade —
+    #: ele não está em dois lugares no mesmo minuto (UN-03).
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+    )
 
     class Meta(TenantModel.Meta):
         constraints = TenantModel.Meta.constraints + [
@@ -351,6 +399,12 @@ class Appointment(TenantModel):
                 raise ValidationError({'coverage': 'Este convênio é de outro paciente.'})
         elif self.coverage_id is not None:
             raise ValidationError({'coverage': 'Convênio só se informa quando a cobrança é por convênio.'})
+
+    def save(self, *args, **kwargs):
+        from tenancy.unidades import carimbar
+
+        carimbar(self, kwargs)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f'{self.patient_id} @ {self.starts_at}'
@@ -565,6 +619,11 @@ class PacienteEmEspera(TenantModel):
     physician_membership = models.ForeignKey(
         'tenancy.Membership', on_delete=models.PROTECT, null=True, blank=True,
         related_name='esperas',
+    )
+    #: Em qual unidade, no mesmo espírito: nula é "qualquer unidade", e por
+    #: isso **não** é carimbada como as outras linhas da agenda.
+    unidade = models.ForeignKey(
+        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
     )
     #: O tipo pretendido, para o modal já vir com ele ao puxar. Vazio é
     #: "a decidir na hora".
