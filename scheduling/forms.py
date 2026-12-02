@@ -415,6 +415,21 @@ class QuickBookingForm(forms.Form):
     contact_accepts_messages = forms.BooleanField(
         label='Pode receber confirmação e lembrete', required=False, initial=True,
     )
+    #: As caixas de autorização por canal (2026-12-01): a secretária pergunta
+    #: ao telefone e marca. Valem para o pré-cadastro e, com
+    #: `autorizacoes_carregadas`, para o paciente já cadastrado escolhido na
+    #: busca. `autorizacoes_v2` diz que o modal novo enviou as três — sem
+    #: ele (aba aberta antes da publicação), vale o `contact_accepts_messages`
+    #: acima, como antes. Checkbox desmarcado não vai no POST, então sem o
+    #: marcador não há como distinguir "recusou" de "a tela não tinha a caixa".
+    aceita_whatsapp = forms.BooleanField(label='WhatsApp', required=False)
+    aceita_email = forms.BooleanField(label='E-mail', required=False)
+    aceita_sms = forms.BooleanField(label='SMS', required=False)
+    autorizacoes_v2 = forms.BooleanField(required=False, widget=forms.HiddenInput)
+    #: O estado do paciente escolhido chegou ao modal e as caixas o mostram.
+    #: Só então elas valem para ele: sem isso, uma busca que falhou deixaria
+    #: as caixas no padrão do pré-cadastro e desligaria canais do paciente.
+    autorizacoes_carregadas = forms.UUIDField(required=False, widget=forms.HiddenInput)
     note = forms.CharField(
         label='Observação para a recepção', required=False, max_length=255,
         widget=forms.TextInput(attrs={'placeholder': 'Ex.: primeira vez, indicado pela Dra. Ana'}),

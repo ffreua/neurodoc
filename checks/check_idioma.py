@@ -108,6 +108,9 @@ EXCECOES_NA_TELA = {
     # Os avisos no celular (notifications/push.py, 2026-11-27): a recusa da
     # inscrição que o navegador mandou, escrita em português.
     'InscricaoRecusada',
+    # Desfazer o check-in (scheduling/services.py, 2026-12-01): as recusas
+    # dizem em português o que impede e onde se corrige.
+    'CheckInNaoDesfeito',
     # Os comunicados do console (notifications/comunicados.py), em português.
     'ComunicadoRecusado',
 }

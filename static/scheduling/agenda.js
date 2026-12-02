@@ -34,6 +34,84 @@
 
         var bookForm = document.getElementById('book-form');
 
+        /* ----------------------------- autorizações de contato (2026-12-01) */
+
+        /* Três caixas, uma por canal. Sem paciente escolhido, valem para o
+         * pré-cadastro e mostram o padrão (e-mail e SMS marcados, WhatsApp
+         * não). Com paciente escolhido, mostram o que está na ficha dele —
+         * vindo do servidor — e só então valem para ele: o id carregado vai
+         * em `autorizacoes_carregadas`, e o servidor ignora as caixas quando
+         * ele não é o do paciente marcado. Assim a busca que falha não
+         * desliga canal de ninguém com o padrão do pré-cadastro. */
+        var autWhatsapp = document.getElementById('book-aceita-whatsapp');
+        var autEmail = document.getElementById('book-aceita-email');
+        var autSms = document.getElementById('book-aceita-sms');
+        var autCarregadas = document.getElementById('book-autorizacoes-carregadas');
+        var autDica = document.getElementById('book-autorizacoes-dica');
+        var autDicaPadrao = autDica ? autDica.textContent.trim() : '';
+        var autPedido = null;
+
+        function autorizacoesPadrao() {
+            if (!autCarregadas) return;
+            autPedido = null;
+            autCarregadas.value = '';
+            autWhatsapp.checked = false;
+            autEmail.checked = true;
+            autSms.checked = true;
+            [autWhatsapp, autEmail, autSms].forEach(function (caixa) { caixa.disabled = false; });
+            autDica.textContent = autDicaPadrao;
+            autDica.className = 'd-block fs-11 text-muted mt-1';
+        }
+
+        function carregarAutorizacoes() {
+            if (!autCarregadas) return;
+            var id = bookPatientId.value;
+            if (!id) { autorizacoesPadrao(); return; }
+            autCarregadas.value = '';
+            autPedido = id;
+            [autWhatsapp, autEmail, autSms].forEach(function (caixa) { caixa.disabled = true; });
+            autDica.textContent = 'Carregando as autorizações da ficha…';
+            autDica.className = 'd-block fs-11 text-muted mt-1';
+            fetch('/app/scheduling/paciente/' + id + '/autorizacoes/', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function (response) {
+                    if (!response.ok) throw new Error('status ' + response.status);
+                    return response.json();
+                })
+                .then(function (data) {
+                    /* Outro paciente escolhido enquanto este carregava. */
+                    if (autPedido !== id || bookPatientId.value !== id) return;
+                    if (!data.contato) {
+                        autWhatsapp.checked = autEmail.checked = autSms.checked = false;
+                        autDica.textContent = 'Este paciente não tem telefone nem e-mail próprio na ficha. ' +
+                            'Cadastre o contato na ficha para autorizar as mensagens.';
+                        autDica.className = 'd-block fs-11 text-warning mt-1';
+                        return;
+                    }
+                    autWhatsapp.checked = !!data.whatsapp;
+                    autEmail.checked = !!data.aceita_email;
+                    autSms.checked = !!data.aceita_sms;
+                    autWhatsapp.disabled = !data.telefone;
+                    autSms.disabled = !data.telefone;
+                    autEmail.disabled = !data.email;
+                    var faltam = [];
+                    if (!data.telefone) faltam.push('telefone');
+                    if (!data.email) faltam.push('e-mail');
+                    autDica.textContent = 'Como está na ficha. Pergunte ao paciente e ajuste; vale ao marcar.' +
+                        (faltam.length ? ' Sem ' + faltam.join(' nem ') + ' na ficha.' : '');
+                    autDica.className = 'd-block fs-11 text-muted mt-1';
+                    autCarregadas.value = id;
+                })
+                .catch(function () {
+                    if (autPedido !== id) return;
+                    autDica.textContent = 'Não foi possível carregar as autorizações: elas ficam como estão na ficha.';
+                    autDica.className = 'd-block fs-11 text-warning mt-1';
+                });
+        }
+
+        bookPatientId.addEventListener('change', carregarAutorizacoes);
+
         function describeDuration() {
             var option = bookType.options[bookType.selectedIndex];
             if (!option || !option.value) {
@@ -105,6 +183,7 @@
             esperaSelect.value = id;
             esperaId.value = id;
             bookPatientId.value = item.patient_id;
+            bookPatientId.dispatchEvent(new Event('change'));
             bookSearch.value = item.full_name;
             bookNewName.value = '';
             bookChosen.textContent = 'Da lista de espera (' + item.posicao + 'º): ' + item.full_name;
@@ -154,6 +233,7 @@
                 } else {
                     limparEspera();
                     bookPatientId.value = '';
+                    bookPatientId.dispatchEvent(new Event('change'));
                     bookSearch.value = '';
                     bookChosen.textContent = '';
                     bookChosen.className = 'form-text fs-11';
@@ -176,6 +256,7 @@
             limparEspera();
             if (bookPatientId.value) {
                 bookPatientId.value = '';
+                bookPatientId.dispatchEvent(new Event('change'));
                 bookSearch.value = '';
                 bookChosen.textContent = '';
                 bookChosen.className = 'form-text fs-11';
@@ -253,6 +334,7 @@
             /* Cada abertura começa limpa: reaproveitar o paciente escolhido na
              * abertura anterior marcaria a pessoa errada no horário novo. */
             bookPatientId.value = '';
+            autorizacoesPadrao();
             bookSearch.value = '';
             bookNewName.value = '';
             document.getElementById('book-new-phone').value = '';
@@ -308,6 +390,9 @@
         var checkinForm = document.getElementById('slot-checkin-form');
         var confirmForm = document.getElementById('slot-confirm-form');
         var unconfirmForm = document.getElementById('slot-unconfirm-form');
+        var undoCheckinForm = document.getElementById('slot-undo-checkin-form');
+        var changeOpen = document.getElementById('slot-change-open');
+        var cancelOpen = document.getElementById('slot-cancel-open');
         var teleBadge = document.getElementById('slot-tele');
         var teleOnForm = document.getElementById('slot-tele-on-form');
         var teleOffForm = document.getElementById('slot-tele-off-form');
@@ -362,6 +447,7 @@
             checkinForm.action = '/app/scheduling/' + id + '/check-in/';
             confirmForm.action = '/app/scheduling/' + id + '/confirm/';
             if (unconfirmForm) unconfirmForm.action = '/app/scheduling/' + id + '/unconfirm/';
+            if (undoCheckinForm) undoCheckinForm.action = '/app/scheduling/' + id + '/desfazer-check-in/';
             cancelForm.action = '/app/scheduling/' + id + '/cancel/';
             changeForm.action = '/app/scheduling/' + id + '/trocar-paciente/';
             if (typeForm) typeForm.action = '/app/scheduling/' + id + '/tipo/';
@@ -396,6 +482,14 @@
             confirmForm.hidden = status !== 'scheduled';
             if (unconfirmForm) unconfirmForm.hidden = status !== 'confirmed';
             checkinForm.hidden = ['checked_in', 'in_progress', 'completed', 'no_show'].indexOf(status) !== -1;
+            /* Desfazer o check-in só em quem chegou e ainda não foi atendido;
+             * e, enquanto isso, trocar o paciente e cancelar saem da tela —
+             * o servidor recusa os dois depois da chegada, e o botão que a
+             * recepção acharia é o que explica o caminho (2026-12-01). */
+            if (undoCheckinForm) undoCheckinForm.hidden = status !== 'checked_in';
+            var antesDaChegada = status === 'scheduled' || status === 'confirmed';
+            if (changeOpen) changeOpen.hidden = !antesDaChegada;
+            if (cancelOpen) cancelOpen.hidden = !antesDaChegada;
             /* Sem contato, o botão sai da tela: um botão que sempre devolve
              * erro é pior que a ausência dele. */
             if (smsForm) smsForm.hidden = !cell.getAttribute('data-nd-phone');
@@ -570,6 +664,9 @@
 
         function choose(patient) {
             hiddenId.value = patient.id;
+            /* Quem depende do paciente escolhido escuta isto (as caixas de
+             * autorização do modal de marcar); os outros campos, não. */
+            hiddenId.dispatchEvent(new Event('change'));
             input.value = patient.full_name;
             chosenLabel.textContent = 'Selecionado: ' + patient.full_name;
             chosenLabel.className = 'form-text fs-11 text-success';
@@ -579,7 +676,9 @@
         input.addEventListener('input', function () {
             /* Digitar de novo desfaz a escolha anterior: sem isto, corrigir o
              * nome deixaria o id antigo no formulário e marcaria outra pessoa. */
+            var tinha = hiddenId.value;
             hiddenId.value = '';
+            if (tinha) hiddenId.dispatchEvent(new Event('change'));
             chosenLabel.textContent = '';
             chosenLabel.className = 'form-text fs-11';
             var term = input.value.trim();

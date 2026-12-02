@@ -240,9 +240,14 @@ try:
             'templates/scheduling/_booking_modals.html', encoding='utf-8',
         ).read()
     conferir('campo de e-mail no modal', 'name="new_email"' in html, True)
-    conferir('caixa de consentimento no modal',
-             'name="contact_accepts_messages"' in html, True)
-    conferir('a caixa nasce marcada', 'contact_accepts_messages" checked' in html, True)
+    # Desde 2026-12-01 a caixa única virou uma por canal; e-mail e SMS nascem
+    # marcados como ela, e o WhatsApp não (aceite expresso). O roteiro
+    # `check_autorizacoes_na_agenda.py` cobre o resto.
+    conferir('caixas de consentimento por canal no modal',
+             all(f'name="{c}"' in html for c in ('aceita_whatsapp', 'aceita_email', 'aceita_sms')), True)
+    conferir('e-mail e SMS nascem marcados',
+             'name="aceita_email" checked' in html and 'name="aceita_sms" checked' in html, True)
+    conferir('o WhatsApp nasce desmarcado', 'name="aceita_whatsapp" checked' in html, False)
 
 finally:
     n = PatientContact.objects.filter(patient_id__in=criados).delete()[0]

@@ -76,3 +76,4 @@ e foram corrigidos em `b26c256`, adaptados aos dois tipos de atendimento.
 | MD-2026-11-27-01 | [Aplicativo instalado (PWA), Etapa 1](mudancas/2026-11-27-M01-pwa-etapa-1.md) | mudança | feito | feito na mesma rodada (PD-M-2026-11-27-01) | — |
 | MD-2026-11-27-02 | [Aplicativo instalado, Etapa 2: avisos no celular](mudancas/2026-11-27-M02-pwa-etapa-2-avisos.md) | mudança | feito | feito na mesma rodada (PD-M-2026-11-27-02) | — |
 | MD-2026-11-27-03 | [Comunicados do console ao sino e ao celular](mudancas/2026-11-27-M03-comunicados.md) | mudança | feito | feito na mesma rodada (PD-M-2026-11-27-03) | — |
+| MD-2026-12-01-01 | [Desfazer o check-in, e as autorizações de contato ao marcar](mudancas/2026-12-01-M01-desfazer-checkin-e-autorizacoes.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-01-01) | — |

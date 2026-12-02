@@ -257,6 +257,26 @@ ARTICLES = [
              'balcão do dia, clique no crachá **Confirmado**; na agenda, abra o horário '
              'e use **Desfazer a confirmação**. O horário volta a "Agendado".',
              '', ''),
+            ('**Check-in feito por engano?** Depois da chegada o horário não se cancela '
+             'nem troca de paciente ou de tipo, porque a cobrança já foi criada. Use '
+             '**Desfazer o check-in** — no modal do horário ou no balcão do dia: o '
+             'horário volta a "Agendado" e a cobrança da chegada é apagada. Aí dá para '
+             'cancelar, trocar o paciente (o pré-cadastro duplicado pela ficha que já '
+             'existia, por exemplo) ou o tipo, e fazer o check-in de novo, com o valor '
+             'certo. Se já houver **pagamento lançado**, o sistema leva você à cobrança: '
+             'apague o pagamento lá, desfaça o check-in e lance o pagamento de novo no '
+             'check-in certo. Com o atendimento já aberto no prontuário, ou com guia '
+             'TISS, não se desfaz.',
+             '', ''),
+            ('**Autorizações de contato ao marcar.** No modal de marcar há uma caixa '
+             'para cada canal — **WhatsApp**, **E-mail** e **SMS**. Pergunte ao paciente '
+             'e marque o que ele autorizar. No pré-cadastro, e-mail e SMS vêm marcados e '
+             'o WhatsApp não (ele exige autorização expressa). Ao escolher um paciente já '
+             'cadastrado, as caixas mostram o que está na ficha dele; o que você mudar '
+             'vale ao marcar. O WhatsApp fica registrado com a data e quem registrou, e '
+             'é usado quando a clínica liga o WhatsApp automático em **Integrações**. '
+             'Divulgação (campanhas) é outra autorização, que fica na ficha.',
+             '', ''),
             ('**Lembrar pelo WhatsApp.** Abra o horário na agenda (ou use o botão na '
              'linha do **balcão do dia**) e clique em **WhatsApp**: abre uma aba com a '
              'conversa do paciente no WhatsApp da clínica, já com o lembrete escrito — '

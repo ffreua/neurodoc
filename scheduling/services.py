@@ -178,9 +178,16 @@ def transition_appointment(appointment, new_status, actor_id, **extra_fields):
     current = AppointmentStatus(appointment.status)
     allowed = ALLOWED_TRANSITIONS.get(current, set())
     if new_status not in allowed:
-        raise IllegalTransition(
-            f'Não é possível passar de "{current}" para "{new_status}".'
+        # Pelos rótulos, e não pelos códigos: a recusa chega à tela, e
+        # "checked_in" para "cancelled" era o que a recepção lia ao tentar
+        # cancelar quem já tinha chegado (2026-12-01).
+        mensagem = (
+            f'Este horário está "{current.label.lower()}" e não pode passar a '
+            f'"{AppointmentStatus(new_status).label.lower()}".'
         )
+        if current == AppointmentStatus.CHECKED_IN:
+            mensagem += ' Se o check-in foi feito por engano, use "Desfazer o check-in" antes.'
+        raise IllegalTransition(mensagem)
     appointment.status = new_status
     appointment.row_version += 1
     for field, value in extra_fields.items():
@@ -212,6 +219,153 @@ def check_in(appointment, actor_id):
     from finance.receivables import create_receivable_for_appointment
 
     create_receivable_for_appointment(appointment, actor_id)
+    return appointment
+
+
+class CheckInNaoDesfeito(SchedulingError):
+    """O check-in não pode ser desfeito; a mensagem é para a recepção.
+
+    `cobranca_id` diz onde a correção acontece quando o impedimento é um
+    pagamento: a tela leva até a cobrança, que é onde ele se apaga.
+    """
+
+    def __init__(self, mensagem, cobranca_id=None):
+        super().__init__(mensagem)
+        self.cobranca_id = cobranca_id
+
+
+@transaction.atomic
+def undo_check_in(appointment, actor_id):
+    """Desfaz o check-in feito por engano: o horário volta a "Agendado".
+
+    Pedido de 2026-12-01. A secretária fez o check-in de uma paciente
+    pré-cadastrada como primeira vez que já tinha ficha, e não houve mais
+    como corrigir: depois da chegada o horário só anda para "em
+    atendimento" — não cancela, não troca o paciente nem o tipo, porque a
+    cobrança já nasceu com o preço daquele paciente e daquele tipo.
+
+    Por isso desfazer é **apagar a cobrança que o check-in criou**, e não
+    cancelá-la. Cancelada, ela continuaria presa ao horário
+    (`finance_receivable_appointment_uniq` vale também para a cancelada), e
+    o check-in seguinte devolveria a cobrança cancelada em vez de calcular a
+    certa — justamente quando o tipo ou o paciente acabaram de mudar. Apagar
+    é o que deixa o próximo check-in igual ao primeiro. Fica a trilha, com
+    valor e situação, sem nome de paciente.
+
+    Só desfaz o que ainda é só agenda. Recusa, e diz por quê:
+
+    - quem não está em "check-in feito" (em atendimento em diante já é
+      prontuário);
+    - horário com atendimento aberto no prontuário (o check-in também liga
+      o atendimento do dia ao horário, e aí a consulta aconteceu);
+    - cobrança com pagamento — o dinheiro é fato, e apagá-lo junto, num
+      clique da agenda, faria o caixa perder uma entrada sem ninguém
+      decidir isso. A recepção apaga o pagamento na cobrança
+      (`finance.payments.delete_payment`, com as regras de lá) e volta;
+    - cobrança com ajuste, repasse feito, arquivada ou com nota fiscal;
+    - cobrança ou horário numa guia TISS viva: a guia é o registro do que
+      foi faturado ao convênio.
+
+    **Não passa por `ALLOWED_TRANSITIONS`**, de propósito: pôr "check-in
+    feito → agendado" lá abriria a volta também pela ação `unconfirm`, que
+    chama `transition_appointment` sem apagar cobrança nenhuma.
+    """
+    from clinical.models import Encounter
+    from finance.models import Receivable
+    from tenancy.plans import brl
+    from tiss.models import Guia, ItemGuia
+
+    appointment = _relida(appointment)
+    if appointment.status != AppointmentStatus.CHECKED_IN:
+        raise CheckInNaoDesfeito(
+            f'Este horário está "{appointment.get_status_display().lower()}": só o check-in '
+            'ainda sem atendimento pode ser desfeito. Recarregue a agenda.'
+        )
+    # A ordem das travas é a do check-in e da finalização (atendimento, depois
+    # cobrança): invertida, um check-in desfeito ao mesmo tempo que o médico
+    # abre a consulta podia travar as duas.
+    if list(Encounter.objects.select_for_update().filter(
+        tenant_id=appointment.tenant_id, appointment=appointment,
+    )[:1]):
+        raise CheckInNaoDesfeito(
+            'O atendimento deste horário já foi aberto no prontuário, então a consulta '
+            'aconteceu: o check-in não pode ser desfeito.'
+        )
+    cobrancas = list(
+        Receivable.objects.select_for_update().filter(
+            tenant_id=appointment.tenant_id, appointment=appointment,
+        )
+    )
+    for cobranca in cobrancas:
+        if cobranca.encounter_id:
+            raise CheckInNaoDesfeito(
+                'A cobrança deste horário já está ligada a um atendimento do prontuário: '
+                'o check-in não pode ser desfeito.'
+            )
+        if cobranca.payments.exists():
+            pago = sum((p.amount for p in cobranca.payments.all()), 0)
+            raise CheckInNaoDesfeito(
+                f'Esta chegada já tem pagamento lançado ({brl(int(pago * 100))}). Se ele foi '
+                'lançado no paciente errado, apague o pagamento nesta cobrança e desfaça o '
+                'check-in de novo; depois do check-in certo, lance o pagamento outra vez.',
+                cobranca_id=cobranca.id,
+            )
+        if cobranca.adjustments.exists():
+            raise CheckInNaoDesfeito(
+                'A cobrança desta chegada tem desconto, acréscimo ou estorno lançado: '
+                'o check-in não pode ser desfeito pela agenda.',
+                cobranca_id=cobranca.id,
+            )
+        if cobranca.doctor_share_paid_at or cobranca.archived_at:
+            raise CheckInNaoDesfeito(
+                'A cobrança desta chegada já saiu do financeiro (repasse feito ou arquivada): '
+                'o check-in não pode ser desfeito.',
+                cobranca_id=cobranca.id,
+            )
+        if cobranca.fiscal_document_number:
+            raise CheckInNaoDesfeito(
+                'A cobrança desta chegada já tem nota fiscal registrada: o check-in não '
+                'pode ser desfeito.',
+                cobranca_id=cobranca.id,
+            )
+        if ItemGuia.objects.filter(recebivel=cobranca).exists():
+            raise CheckInNaoDesfeito(
+                'A cobrança desta chegada está numa guia TISS: a guia é o registro do que '
+                'foi faturado ao convênio, e o check-in não pode ser desfeito.'
+            )
+    if Guia.objects.filter(
+        tenant_id=appointment.tenant_id, appointment=appointment, cancelada_em__isnull=True,
+    ).exists():
+        raise CheckInNaoDesfeito(
+            'Há guia TISS deste horário: cancele a guia antes de desfazer o check-in.'
+        )
+
+    apagadas = []
+    for cobranca in cobrancas:
+        dados = {
+            'receivable_id': str(cobranca.id), 'charge_kind': cobranca.charge_kind,
+            'charged_amount': str(cobranca.charged_amount), 'status': cobranca.status,
+        }
+        cobranca.delete()
+        record_audit_event(
+            actor_id, appointment.tenant_id, 'finance.receivable_deleted_by_check_in_undo',
+            object_type='receivable', object_id=dados['receivable_id'], outcome='success',
+            integrity_metadata={'appointment_id': str(appointment.id), **dados},
+        )
+        apagadas.append(dados)
+
+    appointment.status = AppointmentStatus.SCHEDULED
+    appointment.row_version += 1
+    appointment.full_clean()
+    appointment.save()
+    record_audit_event(
+        actor_id, appointment.tenant_id, 'scheduling.appointment_check_in_undone',
+        object_type='appointment', object_id=appointment.id, outcome='success',
+        integrity_metadata={
+            'cobrancas_apagadas': len(apagadas),
+            'receivable_ids': [d['receivable_id'] for d in apagadas],
+        },
+    )
     return appointment
 
 
@@ -285,7 +439,9 @@ def reserve_from_grid(
 
 
 @transaction.atomic
-def quick_register_patient(context, name, phone, note='', email='', accepts_messages=True, birth_date=None):
+def quick_register_patient(context, name, phone, note='', email='', accepts_messages=True, birth_date=None,
+                           aceita_email=None, aceita_sms=None, aceita_whatsapp=False,
+                           evidencia_whatsapp=''):
     """Pré-cadastro de paciente para o agendamento por telefone.
 
     Grava o mínimo que a secretária tem na ligação — nome e contato — e
@@ -324,6 +480,13 @@ def quick_register_patient(context, name, phone, note='', email='', accepts_mess
     patient.full_clean()
     patient.save()
 
+    # As caixas da agenda (2026-12-01) dizem cada canal; quem ainda manda
+    # só `accepts_messages` (a lista de espera, a aba aberta antes da
+    # publicação) continua valendo para SMS e e-mail, como antes.
+    if aceita_email is None:
+        aceita_email = accepts_messages
+    if aceita_sms is None:
+        aceita_sms = accepts_messages
     digits = ''.join(ch for ch in (phone or '') if ch.isdigit())
     endereco = (email or '').strip().lower()
     if digits or endereco:
@@ -353,10 +516,19 @@ def quick_register_patient(context, name, phone, note='', email='', accepts_mess
             # respondendo "para quem esta receita foi enviada".
             name=patient.full_name[:255], relationship=SELF_RELATIONSHIP,
             phone=digits[:16], email=endereco[:254],
-            sms_enabled=bool(accepts_messages and digits),
-            email_enabled=bool(accepts_messages and endereco),
-            authorized_for_documents=bool(accepts_messages),
+            sms_enabled=bool(aceita_sms and digits),
+            email_enabled=bool(aceita_email and endereco),
+            authorized_for_documents=bool(aceita_sms or aceita_email or aceita_whatsapp),
         )
+        # O aceite de WhatsApp das caixas da agenda (2026-12-01): com data e
+        # procedência, como na ficha, e só com telefone. Ao contrário do SMS
+        # e do e-mail, ele vale já: a conferência do número é o próprio
+        # aceite (`PatientContact.aceita_whatsapp`). SMS e e-mail continuam
+        # conferidos no check-in, com a ficha completa
+        # (`confirm_self_contact_channels`), como sempre foram.
+        if aceita_whatsapp and digits:
+            contact.whatsapp_opt_in_at = timezone.now()
+            contact.whatsapp_opt_in_evidence = (evidencia_whatsapp or '')[:255]
         contact.full_clean()
         contact.save()
 

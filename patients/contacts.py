@@ -41,6 +41,117 @@ def confirm_self_contact_channels(patient, confirmed_at=None):
     return confirmed
 
 
+def contato_proprio(patient):
+    """O contato vigente do próprio paciente, o mais antigo, ou `None`.
+
+    É ele que a agenda mostra e altera nas caixas de autorização: o de um
+    parente tem consentimento próprio, dado por outra pessoa, e não se
+    decide ao telefone com o paciente.
+    """
+    for contato in patient.contacts.filter(relationship=SELF_RELATIONSHIP).order_by('created_at'):
+        if contato_vigente(contato):
+            return contato
+    return None
+
+
+def estado_das_autorizacoes(contato):
+    """O que as caixas da agenda mostram para este contato.
+
+    Só sim/não e se o dado existe — nunca o telefone nem o e-mail: a
+    resposta vai para o navegador da agenda, e a caixa não precisa deles.
+    """
+    if contato is None:
+        return {'contato': False, 'telefone': False, 'email': False,
+                'whatsapp': False, 'aceita_email': False, 'aceita_sms': False}
+    return {
+        'contato': True,
+        'telefone': bool(contato.phone),
+        'email': bool(contato.email),
+        'whatsapp': bool(contato.whatsapp_opt_in_at and not contato.whatsapp_opt_out_at),
+        'aceita_email': bool(contato.email_enabled),
+        'aceita_sms': bool(contato.sms_enabled),
+    }
+
+
+def registrar_autorizacoes(contato, *, whatsapp, email, sms, evidencia_whatsapp, agora=None):
+    """Grava o sim/não da recepção nos três canais do contato (2026-12-01).
+
+    As caixas "WhatsApp", "E-mail" e "SMS" da agenda: a secretária pergunta
+    ao telefone, marca, e o paciente já fica apto (ou não) a receber as
+    mensagens do consultório. As regras são as mesmas da ficha
+    (`forms.PatientContactForm`), para a agenda não virar uma porta com
+    regra própria:
+
+    - WhatsApp é aceite **com data e procedência**: marcar registra a data
+      e a evidência (quem registrou, quando e como); desmarcar registra a
+      revogação e **preserva** a data original, que é a prova de que o
+      aceite existia quando as mensagens anteriores saíram;
+    - e-mail e SMS ligam o canal, e marcado com o dado preenchido é a
+      conferência da equipe (`confirm_contact_channels`), a mesma que a
+      ficha faz ao salvar;
+    - canal sem o dado (WhatsApp ou SMS sem telefone, e-mail sem endereço)
+      não é ligado: seria um aceite que não se exerce, e que depois se lê
+      como recusa.
+
+    Autorizar qualquer canal autoriza também a entrega dos documentos que
+    o próprio paciente pedir — é o "todas as comunicações do consultório"
+    do pedido. Não desmarca a entrega quando nenhum canal é marcado: sem
+    canal ela já não sai, e a autorização dada antes na ficha fica como
+    estava. Divulgação (campanha) **não** passa por aqui: exige
+    consentimento específico e destacado (LGPD art. 11, I).
+
+    Devolve a lista dos campos alterados — vazia quando nada mudou, e então
+    nada é gravado.
+    """
+    from django.utils import timezone
+
+    agora = agora or timezone.now()
+    tem_telefone = bool(contato.phone)
+    tem_email = bool(contato.email)
+    mudou = []
+
+    ativo = bool(contato.whatsapp_opt_in_at and not contato.whatsapp_opt_out_at)
+    if whatsapp and tem_telefone and not ativo:
+        contato.whatsapp_opt_in_at = agora
+        contato.whatsapp_opt_out_at = None
+        contato.whatsapp_opt_in_evidence = (evidencia_whatsapp or '')[:255]
+        mudou += ['whatsapp_opt_in_at', 'whatsapp_opt_out_at', 'whatsapp_opt_in_evidence']
+    elif not whatsapp and ativo:
+        contato.whatsapp_opt_out_at = agora
+        mudou.append('whatsapp_opt_out_at')
+
+    quer_email = bool(email and tem_email)
+    if contato.email_enabled != quer_email:
+        contato.email_enabled = quer_email
+        mudou.append('email_enabled')
+    quer_sms = bool(sms and tem_telefone)
+    if contato.sms_enabled != quer_sms:
+        contato.sms_enabled = quer_sms
+        mudou.append('sms_enabled')
+
+    algum = bool((whatsapp and tem_telefone) or quer_email or quer_sms)
+    if algum and not contato.authorized_for_documents:
+        contato.authorized_for_documents = True
+        mudou.append('authorized_for_documents')
+
+    if mudou:
+        contato.full_clean()
+        contato.save(update_fields=[*mudou, 'updated_at'])
+    # Depois de gravar: a conferência só data o canal ligado e preenchido, e
+    # grava sozinha o que mudar.
+    mudou += confirm_contact_channels(contato, confirmed_at=agora)
+    return mudou
+
+
+def evidencia_da_agenda(nome_de_quem_registra, agora=None):
+    """A procedência do aceite de WhatsApp dado ao marcar pela agenda."""
+    from django.utils import timezone
+
+    dia = timezone.localtime(agora or timezone.now()).strftime('%d/%m/%Y')
+    quem = (nome_de_quem_registra or '').strip() or 'a recepção'
+    return f'Autorização verbal ao marcar pela agenda em {dia}, registrada por {quem}'[:255]
+
+
 def sync_self_contact_name(patient):
     """Renomeia o contato do próprio paciente quando o paciente é renomeado.
 

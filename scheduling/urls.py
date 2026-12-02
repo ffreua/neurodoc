@@ -135,5 +135,11 @@ urlpatterns = [
         '<uuid:appointment_id>/teleatendimento/link/',
         views.TeleatendimentoLinkView.as_view(), name='teleatendimento-link',
     ),
+    # O estado das caixas de autorização do paciente escolhido no modal de
+    # marcar (2026-12-01).
+    path(
+        'paciente/<uuid:patient_id>/autorizacoes/',
+        views.PacienteAutorizacoesView.as_view(), name='paciente-autorizacoes',
+    ),
     path('<uuid:appointment_id>/<str:action>/', views.AppointmentActionView.as_view(), name='action'),
 ]

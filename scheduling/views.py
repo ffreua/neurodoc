@@ -768,6 +768,75 @@ def _agenda_redirect(request, doctor, day, anchor=''):
     return redirect(f'{url}#{anchor}' if anchor else url)
 
 
+def _autorizacoes_do_precadastro(request, form):
+    """As caixas de WhatsApp, e-mail e SMS para o pré-cadastro (2026-12-01).
+
+    Vazio quando o modal não as enviou (`autorizacoes_v2` ausente): aí o
+    `contact_accepts_messages` decide SMS e e-mail, como antes, e não há
+    aceite de WhatsApp.
+    """
+    if not form.cleaned_data.get('autorizacoes_v2'):
+        return {}
+    from patients.contacts import evidencia_da_agenda
+
+    return {
+        'aceita_whatsapp': bool(form.cleaned_data.get('aceita_whatsapp')),
+        'aceita_email': bool(form.cleaned_data.get('aceita_email')),
+        'aceita_sms': bool(form.cleaned_data.get('aceita_sms')),
+        'evidencia_whatsapp': evidencia_da_agenda(request.user.get_full_name()),
+    }
+
+
+def _aplicar_autorizacoes(request, form, patient):
+    """Grava as caixas da agenda no contato do paciente já cadastrado.
+
+    Só quando o modal carregou o estado **deste** paciente
+    (`autorizacoes_carregadas` com o id dele): a caixa que a secretária vê
+    marcada tem de ser a do paciente marcado, e não o padrão do
+    pré-cadastro que ficou na tela porque a busca falhou. Roda dentro da
+    transação da marcação — horário recusado não muda autorização nenhuma.
+
+    Devolve o complemento da mensagem de sucesso; vazio quando nada mudou.
+    """
+    if not form.cleaned_data.get('autorizacoes_v2'):
+        return ''
+    if form.cleaned_data.get('autorizacoes_carregadas') != patient.id:
+        return ''
+    from audit.services import record_audit_event
+    from patients.contacts import contato_proprio, evidencia_da_agenda, registrar_autorizacoes
+
+    contato = contato_proprio(patient)
+    if contato is None:
+        return ''
+    pedido = {
+        'whatsapp': bool(form.cleaned_data.get('aceita_whatsapp')),
+        'email': bool(form.cleaned_data.get('aceita_email')),
+        'sms': bool(form.cleaned_data.get('aceita_sms')),
+    }
+    from django.core.exceptions import ValidationError
+
+    try:
+        mudou = registrar_autorizacoes(
+            contato, **pedido,
+            evidencia_whatsapp=evidencia_da_agenda(request.user.get_full_name()),
+        )
+    except ValidationError:
+        # Contato antigo com dado que a ficha de hoje recusaria (vindo de
+        # importação, por exemplo): a marcação segue, e a recepção corrige
+        # a ficha. Nada foi gravado — a recusa vem antes do `save`.
+        return (' As autorizações de contato não foram gravadas: confira o contato '
+                'do paciente na ficha.')
+    if not mudou:
+        return ''
+    # Sim/não e os nomes dos campos; nunca telefone nem e-mail.
+    record_audit_event(
+        request.user.id, request.access_context.tenant_id, 'patients.contact_consents_updated',
+        object_type='patient_contact', object_id=contato.id, outcome='success',
+        integrity_metadata={'origem': 'agenda', 'campos': sorted(set(mudou)), **pedido},
+    )
+    return ' Autorizações de contato atualizadas.'
+
+
 class QuickBookingView(TenantScopedView):
     """Marca no horário clicado da grade.
 
@@ -820,7 +889,11 @@ class QuickBookingView(TenantScopedView):
                         email=form.cleaned_data.get('new_email', ''),
                         accepts_messages=form.cleaned_data.get('contact_accepts_messages', True),
                         birth_date=form.cleaned_data.get('new_birth_date'),
+                        **_autorizacoes_do_precadastro(request, form),
                     )
+                    autorizacoes = ''
+                else:
+                    autorizacoes = _aplicar_autorizacoes(request, form, patient)
                 appointment = services.reserve_from_grid(
                     request.access_context, patient, doctor, starts_at,
                     form.cleaned_data['appointment_type'],
@@ -867,7 +940,7 @@ class QuickBookingView(TenantScopedView):
         messages.success(
             request,
             f'{patient.full_name} marcado para {local.strftime("%d/%m/%Y às %H:%M")} '
-            f'({appointment.get_type_display()}).{stage}{aviso_espera}',
+            f'({appointment.get_type_display()}).{stage}{aviso_espera}{autorizacoes}',
         )
         return _agenda_redirect(request, doctor, day)
 
@@ -894,6 +967,7 @@ class QuickBookingView(TenantScopedView):
                         'O paciente escolhido não é o da lista de espera. Abra o horário de novo.'
                     )
                 patient = entrada.patient
+                autorizacoes = _aplicar_autorizacoes(request, form, patient)
                 appointment = services.reserve_from_grid(
                     ctx, patient, doctor, starts_at,
                     form.cleaned_data['appointment_type'],
@@ -922,9 +996,26 @@ class QuickBookingView(TenantScopedView):
         messages.success(
             request,
             f'{patient.full_name} marcado para {local.strftime("%d/%m/%Y às %H:%M")} '
-            f'({appointment.get_type_display()}) e retirado da lista de espera.{antiga}',
+            f'({appointment.get_type_display()}) e retirado da lista de espera.{antiga}{autorizacoes}',
         )
         return _agenda_redirect(request, doctor, day)
+
+
+class PacienteAutorizacoesView(TenantScopedView):
+    """O estado das caixas de autorização do paciente escolhido no modal.
+
+    `GET` em JSON, como as opções da lista de espera. Responde só sim/não —
+    se há contato, telefone e e-mail, e o que está autorizado —, nunca o
+    telefone nem o endereço. Paciente de outra clínica é 404.
+    """
+
+    def get(self, request, patient_id):
+        from patients.contacts import contato_proprio, estado_das_autorizacoes
+
+        patient = get_object_or_404(
+            scope_to_tenant(Patient.objects.all(), request.access_context), id=patient_id,
+        )
+        return JsonResponse(estado_das_autorizacoes(contato_proprio(patient)))
 
 
 class AppointmentEsperaView(TenantScopedView):
@@ -1040,6 +1131,25 @@ class AppointmentActionView(TenantScopedView):
                     return redirect('patients:update', patient_id=appointment.patient_id)
                 messages.success(request, f'{appointment.patient.full_name} chegou.')
                 return redirect('patients:detail', patient_id=appointment.patient_id)
+            elif action == 'desfazer-check-in':
+                # O avesso do check-in feito por engano (2026-12-01): o horário
+                # volta a "Agendado" e a cobrança que ele criou sai, para o
+                # horário poder ser cancelado, trocado de paciente ou de tipo.
+                # As recusas estão em `services.undo_check_in`.
+                try:
+                    services.undo_check_in(appointment, request.user.id)
+                except services.CheckInNaoDesfeito as exc:
+                    messages.error(request, str(exc))
+                    # Pagamento lançado: a correção é na cobrança, e a tela
+                    # leva até ela em vez de deixar a recepção procurá-la.
+                    if exc.cobranca_id and request.access_context.can(Capability.FINANCE):
+                        return redirect('finance:receivable-detail', receivable_id=exc.cobranca_id)
+                    return _agenda_redirect(request, doctor, day)
+                messages.success(
+                    request,
+                    'Check-in desfeito: o horário voltou a "Agendado" e a cobrança da chegada '
+                    'saiu. Agora dá para cancelar, trocar o paciente ou o tipo.',
+                )
             elif action == 'start':
                 services.start_appointment(appointment, request.user.id)
                 messages.success(request, 'Atendimento iniciado.')

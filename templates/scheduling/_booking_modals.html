@@ -120,25 +120,47 @@ clicado diz qual horário e qual paciente.
                             <input type="text" class="form-control" id="book-note" name="note"
                                    placeholder="Ex.: primeira vez, indicado pela Dra. Ana">
                         </div>
-                        {% comment %}Nasce marcada, e a secretária desmarca se a
-                        pessoa pedir. Marcada porque confirmar o horário que ela
-                        acabou de marcar é executar o que ela pediu; oferecida
-                        porque deduzir o aceite sem dar como recusar transforma
-                        consentimento em presunção. Divulgação não passa por
-                        aqui.{% endcomment %}
-                        <div class="col-12">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="1"
-                                       id="book-accepts" name="contact_accepts_messages" checked>
-                                <label class="form-check-label fs-12" for="book-accepts">
-                                    Pode receber confirmação e lembrete deste horário
-                                </label>
-                            </div>
-                        </div>
                     </div>
                     <div class="form-text fs-11 mt-2">
                         O pré-cadastro guarda só nome e contato — telefone, e-mail ou os dois.
                         A ficha completa é pedida no check-in, quando o paciente chega.
+                    </div>
+
+                    {% comment %}Autorizações por canal (2026-12-01), uma caixa para
+                    cada: a secretária pergunta ao telefone e marca, e o paciente
+                    já fica apto (ou não) a receber as mensagens do consultório.
+                    Valem para o pré-cadastro e para o paciente escolhido na busca
+                    — para este, o `agenda.js` traz o estado da ficha antes, e só
+                    então as caixas valem para ele (`autorizacoes_carregadas`).
+                    E-mail e SMS nascem marcados, como a caixa única de antes:
+                    confirmar o horário que a pessoa acabou de marcar é executar o
+                    que ela pediu. O WhatsApp nasce desmarcado: a política do
+                    WhatsApp exige aceite expresso para aquele número. Divulgação
+                    não passa por aqui.{% endcomment %}
+                    <div class="border rounded-3 p-2 mt-3" id="book-autorizacoes">
+                        <input type="hidden" name="autorizacoes_v2" value="1">
+                        <input type="hidden" name="autorizacoes_carregadas" id="book-autorizacoes-carregadas">
+                        <span class="d-block fs-12 fw-semibold mb-1">Autoriza receber mensagens do consultório por</span>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="1"
+                                       id="book-aceita-whatsapp" name="aceita_whatsapp">
+                                <label class="form-check-label fs-12" for="book-aceita-whatsapp">WhatsApp</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="1"
+                                       id="book-aceita-email" name="aceita_email" checked>
+                                <label class="form-check-label fs-12" for="book-aceita-email">E-mail</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="1"
+                                       id="book-aceita-sms" name="aceita_sms" checked>
+                                <label class="form-check-label fs-12" for="book-aceita-sms">SMS</label>
+                            </div>
+                        </div>
+                        <span class="d-block fs-11 text-muted mt-1" id="book-autorizacoes-dica">
+                            Pergunte ao paciente. Confirmação, lembrete e aviso de documento — nada de divulgação.
+                        </span>
                     </div>
 
                     {% comment %}Teleatendimento já ao marcar (1.43): o que a
@@ -272,6 +294,19 @@ clicado diz qual horário e qual paciente.
                         <input type="hidden" name="return_to" value="{{ request.path }}">
                         <button type="submit" class="btn btn-light btn-sm w-100" data-nd-busy>
                             Desfazer a confirmação
+                        </button>
+                    </form>
+                    {% comment %}O avesso do check-in feito por engano (2026-12-01):
+                    só aparece em quem já chegou, e pergunta antes. Sem ele o
+                    horário ficava preso — depois da chegada não se cancela nem se
+                    troca o paciente. O servidor recusa e explica quando já há
+                    pagamento, atendimento aberto ou guia TISS.{% endcomment %}
+                    <form method="post" id="slot-undo-checkin-form" hidden
+                          data-nd-confirm="Desfazer o check-in deste horário? Ele volta a &quot;Agendado&quot; e a cobrança criada na chegada é apagada. Depois dá para cancelar, trocar o paciente ou o tipo, e fazer o check-in de novo.">
+                        {% csrf_token %}
+                        <input type="hidden" name="return_to" value="{{ request.path }}">
+                        <button type="submit" class="btn btn-light-warning btn-sm w-100" data-nd-busy>
+                            Desfazer o check-in
                         </button>
                     </form>
                     <a class="btn btn-light btn-sm" id="slot-reschedule">Remarcar</a>

@@ -460,7 +460,14 @@ carimbá-la na publicação.
 #: silêncio no app instalado do Android (prazo e instrução em cada passo).
 #: Sem migração.
 
-VERSION = '1.65'
+#: A **1.66** (2026-12-01, junto com o ProntDoc 1.21.0): **desfazer o check-in** feito
+#: por engano (no modal do horário e no balcão: volta a "Agendado" e apaga a
+#: cobrança da chegada, recusado com pagamento, atendimento aberto ou guia TISS),
+#: e as **autorizações por canal** no modal de marcar — WhatsApp, e-mail e SMS,
+#: uma caixa para cada, no pré-cadastro e no paciente já cadastrado, com o
+#: WhatsApp gravado com data e procedência. Sem migração.
+
+VERSION = '1.66'
 
 #: Nome do marco, quando houver. Aparece ao lado da versão nas telas de
 #: instalação; vazio não mostra nada, e é o padrão — inventar um apelido

@@ -155,6 +155,17 @@ horário — diferente da grade, que é de um médico por vez. Aqui a pergunta �
                                 <a class="btn btn-sm btn-light-primary"
                                    href="{% url 'clinical:timeline' appointment.patient_id %}">Atender</a>
                                 {% endif %}
+                                {% comment %}O avesso do "Chegou" dado por engano
+                                (2026-12-01), com a pergunta antes. O servidor recusa e
+                                explica quando já há pagamento, atendimento ou guia.{% endcomment %}
+                                {% if appointment.status == 'checked_in' %}
+                                <form method="post" action="{% url 'scheduling:action' appointment.id 'desfazer-check-in' %}"
+                                      data-nd-confirm="Desfazer o check-in de {{ appointment.patient.full_name }}? O horário volta a &quot;Agendado&quot; e a cobrança criada na chegada é apagada.">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="return_to" value="{% url 'scheduling:desk' %}">
+                                    <button type="submit" class="btn btn-sm btn-light-warning" data-nd-busy>Desfazer check-in</button>
+                                </form>
+                                {% endif %}
                                 {% comment %}O WhatsApp da recepção (1.39): só antes da
                                 chegada, que é quando um lembrete serve, e só com
                                 telefone. Abre o WhatsApp da clínica em aba própria.{% endcomment %}
