@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Unidades — NeuroDoc{% endblock %}
+{% block page_title %}Unidades{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'reporting:dashboard' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="{% url 'tenancy:team' %}">Organização</a></li>
+<li class="breadcrumb-item">Unidades</li>
+{% endblock %}
+{% block page_actions %}
+<a class="btn btn-light" href="{% url 'tenancy:clinic' %}">Identidade da clínica</a>
+{% endblock %}
+{% block content %}
+{% comment %}
+Unidades da clínica (docs/specs/2026-12-02-unidades.md). A unidade é o
+lugar: o endereço que sai no papel e na mensagem, o telefone, a agenda que
+o médico cumpre ali. O paciente, o prontuário e o financeiro continuam da
+clínica inteira — e a tela diz isso, porque é a primeira dúvida de quem
+abre a segunda unidade.
+{% endcomment %}
+<div class="row g-4">
+    <div class="col-12">
+        <div class="alert alert-light fs-12 mb-0" role="note">
+            Cada <strong>unidade</strong> é um endereço onde a clínica atende: tem o seu
+            telefone, a sua agenda e o seu endereço no papel e nas mensagens ao paciente.
+            Pacientes, prontuário e financeiro continuam <strong>da clínica</strong> — o
+            paciente atendido em duas unidades tem uma ficha só.
+            {% if limite.unlimited %}
+            O plano {{ limite.plan_label }} não tem limite de unidades.
+            {% else %}
+            O plano {{ limite.plan_label }} permite até <strong>{{ limite.limit }}</strong>
+            unidade{{ limite.limit|pluralize }} ativa{{ limite.limit|pluralize }}; em uso: {{ limite.usage }}.
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-xxl-7 col-lg-7">
+        <div class="card stretch stretch-full">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Unidades em uso</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr><th>Unidade</th><th>Endereço e contato</th><th class="text-end">Ações</th></tr>
+                        </thead>
+                        <tbody>
+                        {% for unidade in ativas %}
+                            <tr>
+                                <td class="fw-semibold">
+                                    {{ unidade.nome }}
+                                    {% if unidade.principal %}<span class="badge bg-soft-primary text-primary ms-1">Principal</span>{% endif %}
+                                    {% if unidade.cnes %}<div class="fs-11 text-muted">CNES {{ unidade.cnes }}</div>{% endif %}
+                                </td>
+                                <td class="fs-12">
+                                    {{ unidade.address_summary|default:"Sem endereço cadastrado" }}
+                                    {% if unidade.phone or unidade.email %}
+                                    <div class="text-muted">{{ unidade.phone }}{% if unidade.phone and unidade.email %} · {% endif %}{{ unidade.email }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-light btn-sm" href="{% url 'tenancy:unidade-editar' unidade.id %}">Editar</a>
+                                    {% if not unidade.principal %}
+                                    <form method="post" action="{% url 'tenancy:unidade-acao' unidade.id 'principal' %}" class="d-inline"
+                                          data-nd-confirm="Tornar {{ unidade.nome }} a unidade principal? O endereço dela passa a ser o da clínica no que não tem unidade (o portal, por exemplo).">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-light btn-sm">Tornar principal</button>
+                                    </form>
+                                    <form method="post" action="{% url 'tenancy:unidade-acao' unidade.id 'arquivar' %}" class="d-inline"
+                                          data-nd-confirm="Arquivar {{ unidade.nome }}? Nada do que aconteceu nela é apagado; ela só sai da agenda e dos seletores.">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-light-danger btn-sm">Arquivar</button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xxl-5 col-lg-5">
+        <div class="card stretch stretch-full">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Nova unidade</h5>
+            </div>
+            <div class="card-body">
+                {% if limite.blocked %}
+                <p class="fs-12 mb-0">
+                    O plano {{ limite.plan_label }} permite até {{ limite.limit }}
+                    unidade{{ limite.limit|pluralize }} ativa{{ limite.limit|pluralize }}, e a clínica já
+                    tem {{ limite.usage }}. Para abrir outra, arquive uma que não use mais ou fale
+                    conosco para ampliar o plano.
+                </p>
+                {% else %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% include "partials/form_fields.html" %}
+                    <button type="submit" class="btn btn-primary" data-nd-busy>Criar unidade</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if arquivadas %}
+    <div class="col-12">
+        <div class="card stretch stretch-full">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Arquivadas</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <tbody>
+                        {% for unidade in arquivadas %}
+                            <tr>
+                                <td class="fw-semibold">{{ unidade.nome }}</td>
+                                <td class="fs-12">{{ unidade.address_summary|default:"Sem endereço cadastrado" }}</td>
+                                <td class="text-end">
+                                    <form method="post" action="{% url 'tenancy:unidade-acao' unidade.id 'reativar' %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-light btn-sm">Reativar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

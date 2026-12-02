@@ -127,6 +127,11 @@ some da tela se ninguém olhar. A lista da equipe é estado; isto é pendência.
                             {% empty %}
                             <span class="fs-11 text-muted">sem papel</span>
                             {% endfor %}
+                            {% if unidades_da_clinica and row.unidades_ids %}
+                            <span class="d-block fs-11 text-muted mt-1">
+                                Atua em: {% for u in unidades_da_clinica %}{% if u.id in row.unidades_ids %}{{ u.nome }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}
+                            </span>
+                            {% endif %}
                         </td>
                         <td>
                             <span class="badge bg-soft-{{ row.membership.status|nd_tone }} text-{{ row.membership.status|nd_tone }}">
@@ -319,6 +324,30 @@ seria mais código para o mesmo resultado.{% endcomment %}
                     <button type="submit" class="btn btn-primary mt-2" data-nd-busy>Salvar papéis</button>
                 </div>
             </form>
+
+            {% if unidades_da_clinica %}
+            {% comment %}Onde a pessoa atua (docs/specs/2026-12-02-unidades.md). Não
+            restringe acesso: define a unidade que ela vê primeiro e em que agenda o
+            médico aparece. Nenhuma marcada, ou todas, é "em todas".{% endcomment %}
+            <form method="post" action="{% url 'tenancy:atuacao' row.membership.id %}" class="border-top">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <span class="d-block fw-semibold mb-1">Unidades em que atua</span>
+                    <span class="d-block fs-11 text-muted mb-2">
+                        Não restringe o acesso: define a unidade que a pessoa vê primeiro e em
+                        que agenda o médico aparece. Nenhuma marcada é o mesmo que todas.
+                    </span>
+                    {% for u in unidades_da_clinica %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="unidades" value="{{ u.id }}"
+                               id="atua-{{ row.membership.id }}-{{ u.id }}" {% if u.id in row.unidades_ids %}checked{% endif %}>
+                        <label class="form-check-label" for="atua-{{ row.membership.id }}-{{ u.id }}">{{ u.nome }}</label>
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-light-primary btn-sm mt-2" data-nd-busy>Salvar unidades</button>
+                </div>
+            </form>
+            {% endif %}
 
             {% comment %}Suspender e revogar moram aqui, e não na linha da tabela:
             é o mesmo assunto — o acesso daquela pessoa — e cinco botões por

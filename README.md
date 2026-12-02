@@ -1,6 +1,6 @@
-# NeuroDoc — prontuário eletrônico para neurologistas e neurocirurgiões
+# NeuroDoc — prontuário eletrônico e gestão de clínicas de neurologia
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.67-3454d1)](docs/releases/)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.68-3454d1)](docs/releases/)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 [![Em produção](https://img.shields.io/badge/produ%C3%A7%C3%A3o-neurodoc.app.br-3454d1)](https://neurodoc.app.br)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue)](https://www.python.org/)
@@ -18,8 +18,17 @@
 > **[ProntDoc](https://prontdoc.app.br)** — o prontuário eletrônico geral,
 > com agenda, receita da Anvisa, TISS, IA e portal do paciente.
 
-Prontuário eletrônico e gestão para o consultório de **neurologistas e
-neurocirurgiões**: o exame neurológico estruturado e as 14 escalas que a
+**Sistema de gestão completo** da clínica e do consultório de **neurologia e
+neurocirurgia**, com prontuário eletrônico. Em **todos os planos, inclusive
+no Gratuito**: a gestão completa da agenda de pacientes, o prontuário, o
+financeiro (honorários, cobrança no check-in, recebíveis, repasse e
+exportação), os documentos assinados, a receita controlada no SNCR, o portal
+do paciente, o WhatsApp e o e-mail ao paciente, e a equipe com papéis e
+segundo fator (`base/content.py::GESTAO`). Os planos mudam o número de
+pacientes, médicos e unidades, a IA, o SMS e — no Completo — o TISS e a
+agenda de exames.
+
+Para a especialidade: o exame neurológico estruturado e as 14 escalas que a
 especialidade usa — ou o texto livre, como o médico preferir —, com
 **apoio de IA** revisado pelo médico, agenda, **receita digital da Anvisa
 (SNCR)**, **Notificação de Receita A, B e B2 eletrônica**, documento
@@ -35,7 +44,7 @@ instalação, várias clínicas.
 
 | | |
 | --- | --- |
-| **Versão** | 1.67 (`base/version.py`) |
+| **Versão** | 1.68 (`base/version.py`) |
 | **Em produção** | <https://neurodoc.app.br> — em uso real desde 02/10/2026 |
 | **Licença** | [MIT](LICENSE) — código aberto |
 | **Verificação** | 198 roteiros em `checks/` |
@@ -351,6 +360,7 @@ em ordem cronológica; o histórico inteiro está em `base/version.py` e em
 | **1.62** | 2026-11-26 | Portal e integrações | O grupo **Portal** no menu no lugar do sino (Solicitações e **Exames enviados**), e o **liga/desliga com remover a credencial** na IA própria, no SMS e no e-mail. Sem migração. `check_portal_no_menu`, `check_ia_propria_liga`, `check_integracoes_liga` |
 | **1.66** | 2026-12-01 | desfazer check-in | **Desfazer o check-in** feito por engano, no modal do horário e no balcão: o horário volta a "Agendado" e a cobrança da chegada sai, para cancelar, trocar o paciente ou o tipo e refazer o check-in com o valor certo (recusado com pagamento lançado, que se apaga na cobrança, com atendimento aberto ou guia TISS); e as **autorizações por canal** no modal de marcar — **WhatsApp**, **e-mail** e **SMS**, uma caixa para cada, no pré-cadastro e no paciente já cadastrado, com o WhatsApp registrado com data e quem registrou. Sem migração. `check_desfazer_checkin`, `check_autorizacoes_na_agenda` |
 | **1.67** | 2026-12-02 | unidades (fundação) | **Unidades da clínica, Entrega 1** (`docs/specs/2026-12-02-unidades.md`, revisão da DEC-16): toda clínica ganha a sua **unidade principal**, com o endereço, o telefone e o e-mail copiados da identidade, e o papel e as mensagens passam a ler o lugar da unidade — com uma unidade, sem mudar nada (`check_unidade_unica_igual`). Horário, regra, atendimento, documento, cobrança e agenda de exame gravam a unidade, com chave composta no banco. E três correções: o **feriado estadual e municipal** passa a valer pela cidade da unidade, a **grade que cruza outra** do mesmo médico é recusada com o caminho, e **"Sem prazo (até eu mudar)"** em Configurar horários funciona. Migrações em sete apps. `check_unidade_unica_igual`, `check_unidades_fundacao` |
+| **1.68** | 2026-12-02 | unidades | **Várias unidades na mesma clínica** (Entrega 2 de `docs/specs/2026-12-02-unidades.md`): Organização → **Unidades** com o limite do plano (uma no Gratuito e no Básico, **até três no Completo**, sem teto no Personalizado), **onde cada um atua** em Equipe, a **unidade atual** no cabeçalho; a agenda, o balcão e Configurar horários por unidade, a marcação gravando o lugar da célula; o papel e os avisos com **"Clínica — Unidade"** e o endereço de onde o paciente é atendido; a LME com o CNES da unidade. Com uma unidade, nada muda. `check_unidades_cadastro`, `check_unidades_agenda`, `check_unidades_papel`. E a **página de vendas como sistema de gestão**: herói, título de busca, JSON-LD e `llms.txt` dizendo "prontuário eletrônico e gestão completa"; a seção **"Em todos os planos, inclusive no Gratuito"** (`content.GESTAO`) e o selo "Gestão completa da agenda de pacientes" em cada cartão, que agora lista só o que o plano acrescenta (o Básico anunciava honorários e portal, que são de todos); a linha de unidades no cartão; a página mais curta (sem "antes e depois", sem a grade de doze recursos, manual em faixa, períodos e IA/SMS recolhidos) |
 | **1.65** | 2026-11-27 | contrato 2.5 | **Contrato 2.5** (aprovado pela Dra. Karina): comunicados comerciais aos usuários na cláusula 18.3, a **propaganda** do console liberada para quem aceitar a versão nova, a IA descrita como está (OpenRouter) e a **Z.AI fora** do roteamento; e o **Ativar neste aparelho** com prazo e instrução em cada passo (ficava preso no app instalado do Android). Sem migração. `check_contrato` |
 | **1.64** | 2026-11-27 | avisos no celular | **Aplicativo instalado, Etapa 2**: os **avisos no celular** (Web Push), ligados por aparelho na Central de notificações — o sino, a mensagem da equipe e o pedido e o exame do portal, com **só o tipo** do aviso na notificação e nunca o paciente; cifra e assinatura sem dependência nova, conferidas contra a RFC 8291; o envio pelo worker; **Sair** desliga o aparelho. E os **comunicados do console**: aviso do sistema ou propaganda ao sino e ao celular, por clínica, plano ou papel — a propaganda travada até o contrato 2.5. Migrações `base.0007`, `notifications.0003` e `0004`. `check_push`, `check_comunicados` |
 | **1.63** | 2026-11-27 | app instalado | **Aplicativo instalado (PWA), Etapa 1**: o ícone deixa de abrir um 404, atalhos Agenda e Pacientes, a tela **sem internet** sem guardar nenhuma tela do sistema, o botão de emergência, e **Instalar o app** no menu, no login e na ajuda. Sem migração. `check_pwa` |

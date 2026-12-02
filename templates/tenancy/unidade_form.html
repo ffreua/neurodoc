@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ unidade.nome }} — Unidades — NeuroDoc{% endblock %}
+{% block page_title %}{{ unidade.nome }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'reporting:dashboard' %}">Início</a></li>
+<li class="breadcrumb-item"><a href="{% url 'tenancy:unidades' %}">Unidades</a></li>
+<li class="breadcrumb-item">{{ unidade.nome }}</li>
+{% endblock %}
+{% block page_actions %}
+<a class="btn btn-light" href="{% url 'tenancy:unidades' %}">Voltar para as unidades</a>
+{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-xxl-7 col-lg-8">
+        <div class="card stretch stretch-full">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    Endereço e contato
+                    {% if unidade.principal %}<span class="badge bg-soft-primary text-primary ms-1">Principal</span>{% endif %}
+                    {% if not unidade.ativa %}<span class="badge bg-soft-secondary text-secondary ms-1">Arquivada</span>{% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="fs-12 text-muted">
+                    É o que sai no cabeçalho dos documentos emitidos nesta unidade, na declaração
+                    de comparecimento e no aviso de horário ao paciente. O que já foi emitido não muda.
+                    {% if unidade.principal %}O endereço da principal é também o da Identidade da clínica.{% endif %}
+                </p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% include "partials/form_fields.html" %}
+                    <button type="submit" class="btn btn-primary" data-nd-busy>Salvar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -172,6 +172,9 @@ PLANS = {
         'label': 'Gratuito',
         'max_patients': 50,
         'max_doctors': 1,
+        # Unidades: os endereços da mesma clínica (`docs/specs/2026-12-02-unidades.md`,
+        # decisão D1 do titular). Uma no Gratuito e no Básico.
+        'max_unidades': 1,
         'clinical_ai': False,
         'sms': False,
         'tiss': False,
@@ -181,11 +184,11 @@ PLANS = {
         'summary': 'Para o consultório solo e para quem está montando a própria '
                    'agenda. Comece hoje, sem falar com ninguém.',
         'features': [
-            'Roteiro de exame neurológico completo, com as 387 verificações',
-            'Escalas pontuadas e prontuário com guarda de vinte anos',
-            'Receita e laudo assinados, com verificação pública por QR',
-            'Avisos ao paciente por e-mail, pelo NeuroDoc ou pelo servidor da sua clínica',
-            'Campanhas por e-mail com consentimento, com o servidor de e-mail da clínica',
+            'Gestão completa da agenda, do prontuário e do financeiro',
+            'Roteiro de exame neurológico com 387 itens e as 14 escalas',
+            'Receita e laudo assinados, receita controlada no SNCR e LME',
+            'Portal do paciente e lembrete pelo WhatsApp da clínica',
+            'Avisos por e-mail, pelo NeuroDoc ou pelo servidor da sua clínica',
             'Sem cartão de crédito, sem prazo e sem letra miúda',
         ],
         'highlight': False,
@@ -195,6 +198,7 @@ PLANS = {
         'label': 'Básico',
         'max_patients': 3500,
         'max_doctors': 2,
+        'max_unidades': 1,
         'clinical_ai': False,
         'sms': True,
         'tiss': False,
@@ -204,11 +208,14 @@ PLANS = {
         'summary': 'Para o consultório que cresceu: dois médicos, convênios e '
                    'dinheiro entrando por mais de uma porta.',
         'features': [
-            'Tudo do Gratuito',
+            # Só o que o Básico acrescenta (2026-12-02): honorários, repasse e
+            # portal estavam aqui e valem em todos os planos — anunciá-los só
+            # neste cartão fazia o Gratuito parecer não tê-los. O que é de
+            # todos mora em `base/content.py::GESTAO`.
+            'Tudo do Gratuito, com carteira para o consultório cheio',
             'Dois médicos, cada um com a própria grade de horários',
-            'Lembrete de consulta por SMS, e código por SMS no acesso a documento',
-            'Honorários com vigência, repasses e recebíveis por convênio',
-            'Portal do paciente: renovação de receita sem ligar para a recepção',
+            'Lembrete de consulta por SMS, além do e-mail e do WhatsApp',
+            'Código por SMS no acesso do paciente ao documento',
         ],
         'highlight': False,
         'contact_only': False,
@@ -217,6 +224,7 @@ PLANS = {
         'label': 'Completo',
         'max_patients': 12000,
         'max_doctors': 5,
+        'max_unidades': 3,
         'clinical_ai': True,
         'sms': True,
         'tiss': True,
@@ -225,12 +233,12 @@ PLANS = {
                    'agenda cheia nos cinco dias.',
         'features': [
             'Tudo do Básico',
-            'Cinco médicos, secretaria e gestão, cada papel com o seu acesso',
+            'Até três unidades: cada endereço com a sua agenda, sem duplicar paciente',
+            'Até cinco médicos na mesma clínica',
             'IA como copiloto do registro, sempre com revisão médica',
             'Faturamento de convênio TISS: guias de Consulta e SP/SADT e lotes XML, '
             'em todas as versões do padrão da ANS',
             'Agenda de exames por equipamento: EEG, ENMG e polissonografia',
-            'Indicadores de produtividade e faturamento, com exportação',
         ],
         'highlight': True,
         'contact_only': False,
@@ -240,6 +248,7 @@ PLANS = {
         # None é ilimitado. Ver o cabeçalho deste módulo.
         'max_patients': None,
         'max_doctors': None,
+        'max_unidades': None,
         'clinical_ai': True,
         'sms': True,
         'tiss': True,
@@ -250,7 +259,7 @@ PLANS = {
                    'e hospital-dia — onde o padrão não serve.',
         'features': [
             'Tudo do Completo, inclusive o faturamento TISS e a agenda de exames',
-            'Pacientes e médicos sem teto: o limite é o que for combinado',
+            'Pacientes, médicos e unidades sem teto: o limite é o que for combinado',
             'Condições comerciais e de implantação desenhadas com a sua equipe',
             'Conversa direta com quem desenvolve, não com um canal de suporte',
         ],
@@ -339,6 +348,11 @@ def max_patients(code):
 def max_doctors(code):
     """Limite de médicos do plano. `None` é ilimitado."""
     return plan_config(code)['max_doctors']
+
+
+def max_unidades(code):
+    """Limite de unidades (endereços) do plano. `None` é ilimitado."""
+    return plan_config(code)['max_unidades']
 
 
 def has_clinical_ai(code):

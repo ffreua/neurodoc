@@ -52,8 +52,9 @@ ATUALIZADO = date(2026, 11, 18)
 #: Até 2026-11-18 terminava em "Serve a qualquer especialidade"; o NeuroDoc é
 #: de neurologia e neurocirurgia, e as outras especialidades vão ao ProntDoc.
 RESUMO = (
-    'Prontuário eletrônico de neurologia com IA, exame estruturado ou texto livre, '
-    '14 escalas, receita controlada no SNCR, TISS e portal do paciente.'
+    'Prontuário eletrônico e gestão completa da clínica de neurologia: agenda, '
+    'financeiro, IA, exame estruturado, receita controlada no SNCR, TISS e portal do '
+    'paciente.'
 )
 
 #: `max-snippet:-1` e `max-image-preview:large` pedem ao Google o trecho e
@@ -206,7 +207,7 @@ def produto():
         '@id': _id('produto'),
         'name': 'NeuroDoc',
         'applicationCategory': 'HealthApplication',
-        'applicationSubCategory': 'Prontuário eletrônico e gestão de consultório',
+        'applicationSubCategory': 'Prontuário eletrônico e gestão de clínicas e consultórios',
         'operatingSystem': 'Navegador web',
         'url': absoluta('/'),
         'inLanguage': 'pt-BR',
@@ -322,7 +323,7 @@ def dados_da_verificacao():
 PAGINAS = {
     'onboarding:landing': Pagina(
         caminho='/',
-        titulo='Prontuário Eletrônico de Neurologia com IA e TISS | NeuroDoc',
+        titulo='Prontuário Eletrônico e Gestão para Neurologia | NeuroDoc',
         descricao=RESUMO,
         prioridade='1.0', frequencia='weekly',
         dados=dados_da_raiz,

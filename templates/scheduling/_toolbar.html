@@ -18,6 +18,18 @@ atender. Trocar de médico ou de visão preserva a data, e vice-versa.
                     </option>
                     {% endfor %}
                 </select>
+                {% if agenda_unidades %}
+                {% comment %}A unidade (docs/specs/2026-12-02-unidades.md): só com duas ou
+                mais. "Todas" desenha a grade inteira do médico, com o nome da unidade em
+                cada horário.{% endcomment %}
+                <label class="fs-11 text-muted mb-0" for="unidade-picker">em</label>
+                <select class="form-select form-select-sm" id="unidade-picker" name="unidade" data-nd-autosubmit>
+                    <option value="todas" {% if agenda_todas %}selected{% endif %}>Todas as unidades</option>
+                    {% for u in agenda_unidades %}
+                    <option value="{{ u.id }}" {% if agenda_unidade and u.id == agenda_unidade.id %}selected{% endif %}>{{ u.nome }}</option>
+                    {% endfor %}
+                </select>
+                {% endif %}
                 {% if date_param %}<input type="hidden" name="date" value="{{ date_param|date:'Y-m-d' }}">{% endif %}
                 <noscript><button type="submit" class="btn btn-sm btn-light-primary">Ver</button></noscript>
             </form>
@@ -25,11 +37,11 @@ atender. Trocar de médico ou de visão preserva a data, e vice-versa.
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <div class="btn-group btn-group-sm" role="group" aria-label="Visão da agenda">
                     <a class="btn {% if view_mode == 'day' %}btn-primary{% else %}btn-light{% endif %}"
-                       href="{% url 'scheduling:day' %}?physician={{ doctor.id }}&date={{ date_param|date:'Y-m-d' }}">Dia</a>
+                       href="{% url 'scheduling:day' %}?physician={{ doctor.id }}&date={{ date_param|date:'Y-m-d' }}{% if agenda_todas %}&unidade=todas{% endif %}">Dia</a>
                     <a class="btn {% if view_mode == 'week' %}btn-primary{% else %}btn-light{% endif %}"
-                       href="{% url 'scheduling:week' %}?physician={{ doctor.id }}&date={{ date_param|date:'Y-m-d' }}">Semana</a>
+                       href="{% url 'scheduling:week' %}?physician={{ doctor.id }}&date={{ date_param|date:'Y-m-d' }}{% if agenda_todas %}&unidade=todas{% endif %}">Semana</a>
                     <a class="btn {% if view_mode == 'month' %}btn-primary{% else %}btn-light{% endif %}"
-                       href="{% url 'scheduling:month' %}?physician={{ doctor.id }}&date={{ date_param|date:'Y-m-d' }}">Mês</a>
+                       href="{% url 'scheduling:month' %}?physician={{ doctor.id }}&date={{ date_param|date:'Y-m-d' }}{% if agenda_todas %}&unidade=todas{% endif %}">Mês</a>
                 </div>
                 <div class="d-inline-flex align-items-center gap-1">
                     <a class="btn btn-icon btn-sm btn-light" href="{{ prev_url }}" aria-label="Período anterior">

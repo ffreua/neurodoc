@@ -47,6 +47,7 @@ def _planos_com(recurso):
 #: parágrafo transforma o manual numa apresentação de slides.
 from .ajuda_whatsapp import artigo as _artigo_whatsapp
 from .ajuda_lme import artigo as _artigo_lme
+from .ajuda_unidades import artigo as _artigo_unidades
 from .ajuda_instalar import artigo as _artigo_instalar
 
 ARTICLES = [
@@ -551,6 +552,7 @@ ARTICLES = [
              '', ''),
         ],
     },
+    _artigo_unidades('NeuroDoc'),
     _artigo_lme('NeuroDoc'),
     {
         'slug': 'modelos',

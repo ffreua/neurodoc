@@ -371,10 +371,17 @@ class EncounterCreateView(TenantScopedView):
         # Um check-in antigo ou dois horários abertos do mesmo paciente não
         # podem decidir silenciosamente qual cobrança pertence ao prontuário.
         appointment = candidates[0] if len(candidates) == 1 else None
+        # O lugar do atendimento (`docs/specs/2026-12-02-unidades.md`): o do
+        # horário, quando há um; senão a unidade de quem o abre — o encaixe
+        # fora da agenda acontece onde o médico está.
+        from tenancy import unidades
+
         encounter = Encounter.objects.create(
             tenant_id=request.access_context.tenant_id, patient=patient, physician_membership=membership,
             appointment=appointment, occurred_at=timezone.now(), status=EncounterStatus.DRAFT, kind=kind,
             estrutura=estrutura,
+            unidade=(appointment.unidade if appointment is not None and appointment.unidade_id
+                     else unidades.atual(request)),
         )
         source = cf.default_source_encounter(encounter)
         if source is not None:

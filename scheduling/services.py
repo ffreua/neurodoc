@@ -57,7 +57,7 @@ def _build_occupied_range(starts_at, ends_at, buffer_minutes=0):
 def reserve_appointment(
     context, patient, physician_membership, starts_at, ends_at, appointment_type,
     is_overbook=False, override_reason='', override_by=None, buffer_minutes=0,
-    teleatendimento=False,
+    teleatendimento=False, unidade=None,
 ):
     if is_overbook and not override_reason:
         raise SchedulingError('Encaixe exige uma justificativa.')
@@ -69,6 +69,14 @@ def reserve_appointment(
         status=AppointmentStatus.SCHEDULED, type=appointment_type,
         is_overbook=is_overbook, override_reason=override_reason, override_by=override_by,
         teleatendimento=bool(teleatendimento),
+    )
+    # O lugar é o da célula (`docs/specs/2026-12-02-unidades.md`): a regra da
+    # semana diz onde o médico atende naquela hora. Fora da grade — o
+    # encaixe —, a unidade de quem marca; sem nenhuma, a principal (`save()`).
+    from .availability import unidade_da_celula
+
+    appointment.unidade_id = (
+        unidade_da_celula(physician_membership.id, starts_at) or getattr(unidade, 'id', unidade)
     )
     appointment.full_clean()
     appointment.save()
@@ -151,6 +159,13 @@ def reschedule_appointment(context, appointment, new_starts_at, new_ends_at, act
     # voltava a "agendada" ao remarcar.
     if appointment.status == AppointmentStatus.CONFIRMED:
         appointment.status = AppointmentStatus.SCHEDULED
+    # Remarcar para a célula de outra unidade muda o lugar — e o aviso de
+    # remarcação leva o endereço novo. Fora da grade, fica onde estava.
+    from .availability import unidade_da_celula
+
+    nova_unidade = unidade_da_celula(appointment.physician_membership_id, new_starts_at)
+    if nova_unidade and nova_unidade != appointment.unidade_id:
+        appointment.unidade_id = nova_unidade
     appointment.occupied_range = _build_occupied_range(new_starts_at, new_ends_at, buffer_minutes)
     appointment.row_version += 1
     appointment.full_clean()
@@ -399,7 +414,7 @@ def duration_for(physician_membership_id, appointment_type):
 @transaction.atomic
 def reserve_from_grid(
     context, patient, physician_membership, starts_at, appointment_type,
-    is_overbook=False, override_reason='', override_by=None, teleatendimento=False,
+    is_overbook=False, override_reason='', override_by=None, teleatendimento=False, unidade=None,
 ):
     """Reserva a partir de um horário da grade.
 
@@ -434,7 +449,7 @@ def reserve_from_grid(
     return reserve_appointment(
         context, patient, physician_membership, starts_at, ends_at, appointment_type,
         is_overbook=is_overbook, override_reason=override_reason, override_by=override_by,
-        teleatendimento=teleatendimento,
+        teleatendimento=teleatendimento, unidade=unidade,
     )
 
 
@@ -886,7 +901,7 @@ def set_teleatendimento_link(context, appointment, link, actor_id):
 
 
 @transaction.atomic
-def include_extra_hours(context, physician_membership, day, start_time, cells, reason=''):
+def include_extra_hours(context, physician_membership, day, start_time, cells, reason='', unidade=None):
     """Abre horário extra num dia, a partir da própria agenda.
 
     O atendimento extra já existia (`ScheduleBlockKind.EXTRA_AVAILABILITY`),
@@ -998,7 +1013,7 @@ def include_extra_hours(context, physician_membership, day, start_time, cells, r
             for comeco, termino in sobra[1:]:
                 create_block(
                     context, physician_membership, ScheduleBlockKind.REMOVED_SLOT,
-                    comeco, termino, reason=b.reason,
+                    comeco, termino, reason=b.reason, unidade=b.unidade_id,
                 )
         else:
             b.delete()
@@ -1041,7 +1056,7 @@ def include_extra_hours(context, physician_membership, day, start_time, cells, r
     for comeco, termino in novo:
         extra = create_block(
             context, physician_membership, ScheduleBlockKind.EXTRA_AVAILABILITY, comeco, termino,
-            reason=reason or 'Horário incluído pela agenda',
+            reason=reason or 'Horário incluído pela agenda', unidade=unidade,
         )
     return extra
 
@@ -1123,7 +1138,7 @@ def remove_free_slot(context, physician_membership, starts_at):
 
     return create_block(
         context, physician_membership, ScheduleBlockKind.REMOVED_SLOT, cell['start'], cell['end'],
-        reason='Horário excluído pela agenda',
+        reason='Horário excluído pela agenda', unidade=cell.get('unidade_id'),
     )
 
 
@@ -1201,12 +1216,17 @@ def unblock_slot(context, physician_membership, block_id):
 
 
 @transaction.atomic
-def create_block(context, physician_membership, kind, start_at, end_at, reason=''):
+def create_block(context, physician_membership, kind, start_at, end_at, reason='', unidade=None):
     from .models import ScheduleBlock
 
     block = ScheduleBlock(
         tenant_id=context.tenant_id, physician_membership=physician_membership,
         start_at=start_at, end_at=end_at, kind=kind, reason=reason[:255], override_rule=True,
+        # Só o incluído e o excluído são de um lugar; nos outros tipos a
+        # unidade é ignorada e o bloqueio vale para o médico onde ele estiver.
+        unidade_id=(
+            getattr(unidade, 'id', unidade) if kind in ScheduleBlock.TIPOS_DO_LUGAR else None
+        ),
     )
     block.full_clean()
     block.save()

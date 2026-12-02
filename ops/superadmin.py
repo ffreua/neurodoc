@@ -363,6 +363,7 @@ class TenantsView(SuperAdminView):
                 'obj': tenant,
                 'patients': limits.patient_status(tenant),
                 'doctors': limits.doctor_status(tenant),
+                'unidades': limits.unidade_status(tenant),
                 'degustacao': (
                     'em_andamento' if degustacao.em_andamento(tenant)
                     else 'encerrada' if tenant.degustacao_ate and tenant.degustacao_encerrada_em
@@ -436,6 +437,8 @@ class TenantPlanView(SuperAdminView):
         try:
             pacientes = _inteiro('patient_limit_override')
             medicos = _inteiro('doctor_limit_override')
+            # Unidades além do plano (`docs/specs/2026-12-02-unidades.md`, D1).
+            unidades_limite = _inteiro('unidade_limit_override')
         except ValueError:
             messages.error(request, 'Os limites devem ser numeros inteiros, ou ficar em branco.')
             return redirect('superadmin:tenants')
@@ -444,10 +447,12 @@ class TenantPlanView(SuperAdminView):
             'plan': tenant.plan,
             'patient_limit_override': tenant.patient_limit_override,
             'doctor_limit_override': tenant.doctor_limit_override,
+            'unidade_limit_override': tenant.unidade_limit_override,
         }
         tenant.plan = plano
         tenant.patient_limit_override = pacientes
         tenant.doctor_limit_override = medicos
+        tenant.unidade_limit_override = unidades_limite
         tenant.plan_note = motivo[:255]
         # Subir para um plano com TISS é contratá-lo: o faturamento abre junto,
         # como no cadastro pelo convite (`tenancy.services.liberar_tiss_pelo_plano`).
@@ -467,8 +472,8 @@ class TenantPlanView(SuperAdminView):
                 campos_tiss = ['tiss_liberado', 'tiss_nota']
         tenant.full_clean()
         tenant.save(update_fields=[
-            'plan', 'patient_limit_override', 'doctor_limit_override', 'plan_note', 'updated_at',
-            *campos_tiss,
+            'plan', 'patient_limit_override', 'doctor_limit_override', 'unidade_limit_override',
+            'plan_note', 'updated_at', *campos_tiss,
         ])
         if tiss_automatico:
             registrar_tiss_automatico(tenant, request.user, 'console')
@@ -488,7 +493,8 @@ class TenantPlanView(SuperAdminView):
                 'from': anterior,
                 'to': {'plan': tenant.plan,
                        'patient_limit_override': tenant.patient_limit_override,
-                       'doctor_limit_override': tenant.doctor_limit_override},
+                       'doctor_limit_override': tenant.doctor_limit_override,
+                       'unidade_limit_override': tenant.unidade_limit_override},
                 # O motivo entra na trilha: e administrativo, nunca clinico.
                 'note': tenant.plan_note,
             },

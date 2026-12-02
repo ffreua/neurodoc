@@ -170,11 +170,22 @@ try:
             )
         from django.db import connection
 
+        # Os nomes exatos, e não um padrão: a Entrega 2 acrescentou a atuação
+        # (`tenancy_atuacao_unidade_tenant_fk`), e um `LIKE` passaria a contar
+        # onze sem dizer qual faltava.
+        esperadas = {
+            f'{tabela}_unidade_tenant_fk' for tabela in (
+                'scheduling_appointment', 'scheduling_availabilityrule', 'scheduling_recurringbreak',
+                'scheduling_scheduleblock', 'scheduling_pacienteemespera', 'clinical_encounter',
+                'documents_medicaldocument', 'finance_receivable', 'agenda_exames_recurso', 'tiss_prestador',
+            )
+        }
         with connection.cursor() as cursor:
             cursor.execute(
-                "SELECT count(*) FROM pg_constraint WHERE conname LIKE '%%_unidade_tenant_fk' AND contype = 'f'"
+                "SELECT conname FROM pg_constraint WHERE contype = 'f' AND conname = ANY(%s)", [list(esperadas)],
             )
-            confere(cursor.fetchone()[0] == 10, 'as dez chaves compostas existem no catálogo')
+            achadas = {linha[0] for linha in cursor.fetchall()}
+        confere(achadas == esperadas, 'as dez chaves compostas existem no catálogo', esperadas - achadas)
 
         print('=== 3. O carimbo do save() ===')
         consulta = (

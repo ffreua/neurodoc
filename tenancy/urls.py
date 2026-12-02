@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import admin_views, views
+from . import admin_views, unidades_views, views
 
 app_name = 'tenancy'
 
@@ -32,6 +32,10 @@ urlpatterns = [
         'app/org/equipe/<uuid:membership_id>/resetar-mfa/',
         admin_views.MembershipMFAResetView.as_view(), name='membership-mfa-reset',
     ),
+    path(
+        'app/org/equipe/<uuid:membership_id>/unidades/',
+        unidades_views.AtuacaoView.as_view(), name='atuacao',
+    ),
     # Genérica por último, de propósito: `<str:action>` casa com qualquer
     # segmento, inclusive `papeis` e `registro-profissional`. Declarada
     # antes delas, engoliria as duas e devolveria 404 por ação inválida.
@@ -53,6 +57,19 @@ urlpatterns = [
         admin_views.ClinicMessageView.as_view(), name='clinic-message',
     ),
     path('app/org/clinica/', admin_views.ClinicProfileView.as_view(), name='clinic'),
+    # Unidades (`docs/specs/2026-12-02-unidades.md`). A ação genérica vem
+    # depois da edição, pelo mesmo motivo da equipe.
+    path('app/org/unidades/', unidades_views.UnidadesView.as_view(), name='unidades'),
+    path(
+        'app/org/unidades/<uuid:unidade_id>/',
+        unidades_views.UnidadeEditarView.as_view(), name='unidade-editar',
+    ),
+    path(
+        'app/org/unidades/<uuid:unidade_id>/<str:acao>/',
+        unidades_views.UnidadeAcaoView.as_view(), name='unidade-acao',
+    ),
+    # A unidade atual: fora de `org/` porque qualquer vínculo a troca.
+    path('app/unidade/trocar/', unidades_views.TrocarUnidadeView.as_view(), name='trocar-unidade'),
     # Plano e renovação (1.47): o período pago e o botão Renovar.
     path('app/org/plano/', admin_views.PlanoView.as_view(), name='plano'),
     path('app/org/clinica/portal/', admin_views.ClinicPortalView.as_view(), name='clinic-portal'),

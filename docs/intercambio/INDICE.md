@@ -78,3 +78,5 @@ e foram corrigidos em `b26c256`, adaptados aos dois tipos de atendimento.
 | MD-2026-11-27-03 | [Comunicados do console ao sino e ao celular](mudancas/2026-11-27-M03-comunicados.md) | mudança | feito | feito na mesma rodada (PD-M-2026-11-27-03) | — |
 | MD-2026-12-01-01 | [Desfazer o check-in, e as autorizações de contato ao marcar](mudancas/2026-12-01-M01-desfazer-checkin-e-autorizacoes.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-01-01) | — |
 | MD-2026-12-02-01 | [Unidades da clínica, Entrega 1: a fundação](mudancas/2026-12-02-M01-unidades-fundacao.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-02-01) | — |
+| MD-2026-12-02-02 | [Unidades da clínica, Entrega 2: várias unidades de verdade](mudancas/2026-12-02-M02-unidades-entrega-2.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-02-02) | — |
+| MD-2026-12-02-03 | [A página de vendas como sistema de gestão](mudancas/2026-12-02-M03-vitrine-gestao.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-02-03) | — |

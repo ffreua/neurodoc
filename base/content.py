@@ -150,6 +150,88 @@ PRONTDOC = {
     'cta': 'Conhecer o ProntDoc',
 }
 
+#: O que vem em **todos** os planos, inclusive no Gratuito (2026-12-02,
+#: pedido do titular). A página mostrava a "agenda de exames" como recurso de
+#: plano, e quem comparava os cartões lia que a agenda de pacientes também
+#: era — ela nunca foi. E o cartão do Básico anunciava honorários e portal
+#: como se fossem dele, quando o servidor os libera em qualquer plano.
+#:
+#: Daqui saem a seção "Gestão completa", a faixa acima dos cartões de plano,
+#: a pergunta do FAQ e o bloco do `llms.txt`. **Só entra o que nenhum plano
+#: corta no servidor**: o que muda de plano (pacientes, médicos, unidades,
+#: IA, SMS, TISS e a agenda de exames) mora em `tenancy/plans.py` e aparece
+#: no cartão, na linha de cada um. `curto` é o rótulo da faixa dos planos.
+GESTAO = [
+    {
+        'icone': 'agenda', 'curto': 'Agenda de pacientes completa',
+        'titulo': 'Gestão completa da agenda de pacientes',
+        'texto': 'Grade por médico com a duração de cada tipo de consulta, encaixe, lista '
+                 'de espera, remarcação, confirmação, check-in e balcão do dia, retorno '
+                 'programado, teleatendimento e a agenda de amanhã no e-mail do médico.',
+    },
+    {
+        'icone': 'cerebro', 'curto': 'Prontuário eletrônico',
+        'titulo': 'Prontuário eletrônico de neurologia',
+        'texto': 'Exame estruturado com 387 itens ou texto livre, as 14 escalas calculadas, '
+                 'CID-10 e CID-11, a consulta anterior ao lado e guarda de vinte anos.',
+    },
+    {
+        'icone': 'tiss', 'curto': 'Financeiro',
+        'titulo': 'Financeiro da clínica',
+        'texto': 'Honorários com vigência por médico, convênio e tipo de consulta, cobrança '
+                 'gerada no check-in, pagamento em várias formas, recebíveis, repasse ao '
+                 'médico, indicadores e exportação para a contabilidade.',
+    },
+    {
+        'icone': 'assinatura', 'curto': 'Documentos assinados',
+        'titulo': 'Documentos assinados e verificáveis',
+        'texto': 'Receita, laudo, pedido de exame e encaminhamento com o certificado digital '
+                 'do médico e QR de verificação pública, a partir de modelos; LME do alto '
+                 'custo e declaração de comparecimento.',
+    },
+    {
+        'icone': 'receita', 'curto': 'Receita controlada (SNCR)',
+        'titulo': 'Receita controlada no SNCR',
+        'texto': 'Receita de Controle Especial e Notificação A, B e B2 eletrônicas, com a '
+                 'numeração da Anvisa e a lista da Portaria 344 conferida na hora.',
+    },
+    {
+        'icone': 'portal', 'curto': 'Portal do paciente',
+        'titulo': 'Portal do paciente',
+        'texto': 'O paciente pede receita, relatório e exame sem criar conta e sem ligar, e '
+                 'envia os laudos em PDF direto para o prontuário. Quem decide é o médico.',
+    },
+    {
+        'icone': 'mensagem', 'curto': 'WhatsApp e e-mail',
+        'titulo': 'WhatsApp e e-mail ao paciente',
+        'texto': 'Lembrete pelo WhatsApp da clínica num clique, confirmação e aviso de horário '
+                 'por e-mail, e campanhas só para quem autorizou.',
+    },
+    {
+        'icone': 'escudo', 'curto': 'Equipe e segurança',
+        'titulo': 'Equipe, papéis e segurança',
+        'texto': 'Médico, secretária e gestão, cada papel com o seu acesso; segundo fator, '
+                 'trilha que não se apaga e backup cifrado todo dia.',
+    },
+]
+
+
+def _resposta_todos_os_planos():
+    """A resposta do FAQ montada de `GESTAO`, para não envelhecer à parte.
+
+    Só a primeira letra de palavra comum desce para minúscula: "SNCR" e
+    "WhatsApp" continuam como se escrevem.
+    """
+    def no_meio(texto):
+        palavra = texto.split()[0]
+        return texto if any(c.isupper() for c in palavra[1:]) else texto[0].lower() + texto[1:]
+
+    itens = ', '.join(no_meio(g['curto']) for g in GESTAO)
+    return (f'Todos os planos, inclusive o Gratuito, trazem: {itens}. O que muda de um '
+            'plano para outro é o número de pacientes, de médicos e de unidades, a IA '
+            'clínica, o SMS e, no Completo, o faturamento TISS e a agenda de exames.')
+
+
 #: Os cinco trunfos da página (2026-11-18): o que mais vende, cada um com a
 #: prévia ao lado. A ordem é a decisão do titular — a IA primeiro.
 TRUNFOS = [
@@ -491,6 +573,10 @@ FAQ = [
                     'paciente e inteligência artificial.',
     },
     {
+        'pergunta': 'O que vem em todos os planos, inclusive no Gratuito?',
+        'resposta': _resposta_todos_os_planos(),
+    },
+    {
         'pergunta': 'Dá para reduzir as ligações e o WhatsApp da recepção?',
         'resposta': 'Dá. Pelo portal, o paciente pede receita, relatório ou pedido de exame e '
                     'envia os laudos em PDF, sem criar conta e sem ligar — o pedido chega numa '
@@ -573,6 +659,14 @@ FAQ = [
                     'que é o contrato aceito no cadastro, e nada é apagado. Se houver mais '
                     'de um médico, o responsável escolhe quem continua com o perfil médico; '
                     'os outros voltam ao contratar.',
+    },
+    {
+        'pergunta': 'A clínica atende em mais de um endereço. Precisa de duas contas?',
+        'resposta': 'Não. No plano Completo a clínica cadastra até três unidades, cada '
+                    'uma com o seu endereço, telefone e agenda, e o paciente continua com '
+                    'uma ficha só e o prontuário inteiro, atendido onde for. Receita, '
+                    'declaração e aviso de horário saem com o endereço da unidade em que '
+                    'ele foi atendido. Mais unidades, no plano Personalizado.',
     },
     {
         'pergunta': 'Dá para migrar depois, se a clínica crescer?',

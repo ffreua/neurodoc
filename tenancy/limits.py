@@ -52,7 +52,9 @@ class PlanLimitReached(Exception):
         super().__init__(self.message())
 
     def message(self):
-        nome = 'pacientes' if self.resource == 'patients' else 'médicos'
+        nome = {'patients': 'pacientes', 'doctors': 'médicos', 'unidades': 'unidades'}.get(
+            self.resource, self.resource,
+        )
         return (
             f'O plano {self.plan_label} permite até {self.limit} {nome}, e a clínica '
             f'já tem {self.usage}. Para ampliar, fale com contato@neurodoc.app.br. '
@@ -154,6 +156,40 @@ def patient_limit(tenant):
 def doctor_limit(tenant):
     tenant = resolve_tenant(tenant)
     return _resolve(tenant.doctor_limit_override, max_doctors(tenant.plan))
+
+
+def unidade_limit(tenant):
+    from .plans import max_unidades
+
+    tenant = resolve_tenant(tenant)
+    return _resolve(tenant.unidade_limit_override, max_unidades(tenant.plan))
+
+
+def unidade_usage(tenant):
+    """Unidades **ativas**: arquivar libera a vaga, como arquivar paciente."""
+    from .models import Unidade
+
+    tenant = resolve_tenant(tenant)
+    return Unidade.objects.filter(tenant_id=tenant.id, ativa=True).count()
+
+
+def unidade_status(tenant):
+    tenant = resolve_tenant(tenant)
+    return LimitStatus('unidades', unidade_usage(tenant), unidade_limit(tenant), plan_label(tenant.plan))
+
+
+def assert_can_add_unidade(tenant):
+    """Levanta `PlanLimitReached` se não há vaga para mais uma unidade ativa.
+
+    Vale ao criar e ao reativar uma arquivada. Rebaixar o plano congela,
+    como com médicos e pacientes: a clínica do Completo que cai para o
+    Básico com três unidades continua com as três — só não abre a quarta
+    nem reativa a arquivada.
+    """
+    _travar_clinica(tenant)
+    status = unidade_status(tenant)
+    if status.blocked:
+        raise PlanLimitReached('unidades', status.usage, status.limit, status.plan_label)
 
 
 def patient_usage(tenant):

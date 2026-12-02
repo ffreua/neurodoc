@@ -139,6 +139,16 @@ def shell(request):
     data['nd_clinic_has_logo'] = ClinicProfile.objects.filter(
         tenant_id=context.tenant_id,
     ).exclude(logo_path='').exists()
+    # As unidades (`docs/specs/2026-12-02-unidades.md`): a lista só vai à
+    # tela quando há mais de uma — com uma, nenhum seletor nem rótulo de
+    # unidade aparece (regra UN-01). A atual é a da sessão, validada.
+    from tenancy import unidades as _unidades
+
+    _ativas = _unidades.ordenadas(context.tenant_id)
+    data['nd_unidades'] = _ativas if len(_ativas) > 1 else []
+    data['nd_unidade_atual'] = (
+        _unidades.atual(request, _ativas) if len(_ativas) > 1 else (_ativas[0] if _ativas else None)
+    )
     data['nd_roles'] = sorted(context.permissions)
     # Dicionário, e não conjunto: `{% if nd_can.read_clinical %}` com um nome
     # errado dá falso e **esconde** o item, enquanto uma verificação escrita

@@ -91,22 +91,41 @@ def suggested_slot_minutes(physician_membership_id):
     return max(result, 5)
 
 
-def rules_on(physician_membership_id, day):
+# A grade de uma **unidade** (`docs/specs/2026-12-02-unidades.md`, §4.4).
+#
+# O médico continua sendo o eixo: a unidade só filtra o que é **do lugar** —
+# as regras da semana, as pausas publicadas com elas e o horário incluído ou
+# excluído. O que é **do médico** entra sempre: as reservas (ele não está em
+# dois lugares ao mesmo tempo, e a célula da Paulista tem de aparecer ocupada
+# quando ele atende em Moema) e as férias e bloqueios de período, que valem
+# onde ele estiver. `unidade_id=None` é a grade de antes, inteira.
+
+def _regras_do_lugar(consulta, unidade_id):
+    return consulta.filter(unidade_id=unidade_id) if unidade_id else consulta
+
+
+def _do_lugar_ou_do_medico(consulta, unidade_id):
+    if not unidade_id:
+        return consulta
+    return consulta.filter(Q(unidade_id=unidade_id) | Q(unidade__isnull=True))
+
+
+def rules_on(physician_membership_id, day, unidade_id=None):
     return list(
-        AvailabilityRule.objects.filter(
+        _regras_do_lugar(AvailabilityRule.objects.filter(
             physician_membership_id=physician_membership_id,
             weekday=day.weekday(), starts_on__lte=day,
-        ).filter(_ends_on_ok(day)).order_by('local_start')
+        ), unidade_id).filter(_ends_on_ok(day)).order_by('local_start')
     )
 
 
-def blocks_on(physician_membership_id, day):
+def blocks_on(physician_membership_id, day, unidade_id=None):
     start, end = day_bounds(day)
     return list(
-        ScheduleBlock.objects.filter(
+        _do_lugar_ou_do_medico(ScheduleBlock.objects.filter(
             physician_membership_id=physician_membership_id,
             start_at__lt=end, end_at__gt=start,
-        ).order_by('start_at')
+        ), unidade_id).order_by('start_at')
     )
 
 
@@ -137,13 +156,13 @@ def _subtract(intervals, block_start, block_end):
     return result
 
 
-def breaks_on(physician_membership_id, day):
+def breaks_on(physician_membership_id, day, unidade_id=None):
     """As pausas semanais que valem neste dia."""
     return list(
-        RecurringBreak.objects.filter(
+        _do_lugar_ou_do_medico(RecurringBreak.objects.filter(
             physician_membership_id=physician_membership_id,
             weekday=day.weekday(), starts_on__lte=day,
-        ).filter(_ends_on_ok(day)),
+        ), unidade_id).filter(_ends_on_ok(day)),
     )
 
 
@@ -202,7 +221,7 @@ def slot_minutes_for(physician_membership_id, day, rules=None):
 
 
 def day_grid(physician_membership_id, day, appointments=None, include_cancelled=False,
-             rules=None, blocks=None, historico=None, breaks=None):
+             rules=None, blocks=None, historico=None, breaks=None, unidade_id=None):
     """A grade do dia, célula por célula, para a tela desenhar.
 
     Cada célula é um dicionário com `start`, `end`, `status` e o que aquele
@@ -234,9 +253,9 @@ def day_grid(physician_membership_id, day, appointments=None, include_cancelled=
     # `rules`/`blocks` podem vir pré-carregados: a visão de mês monta 42
     # grades, e ir ao banco em cada uma seriam mais de cem consultas para
     # desenhar um calendário.
-    rules = rules if rules is not None else rules_on(physician_membership_id, day)
-    blocks = blocks if blocks is not None else blocks_on(physician_membership_id, day)
-    breaks = breaks if breaks is not None else breaks_on(physician_membership_id, day)
+    rules = rules if rules is not None else rules_on(physician_membership_id, day, unidade_id)
+    blocks = blocks if blocks is not None else blocks_on(physician_membership_id, day, unidade_id)
+    breaks = breaks if breaks is not None else breaks_on(physician_membership_id, day, unidade_id)
     step = slot_minutes_for(physician_membership_id, day, rules=rules)
     extra = [b for b in blocks if b.kind == ScheduleBlockKind.EXTRA_AVAILABILITY]
     if step is None:
@@ -283,6 +302,14 @@ def day_grid(physician_membership_id, day, appointments=None, include_cancelled=
         declared = _subtract(
             declared, _combine(day, pausa.local_start), _combine(day, pausa.local_end),
         )
+    # De qual unidade é cada pedaço de janela: a da regra que o declarou. É o
+    # que a célula leva (`unidade_id`) — para a tela dizer onde, quando mostra
+    # todas, e para a marcação gravar o lugar certo.
+    def _unidade_da_regra(inicio):
+        for rule in rules:
+            if _combine(day, rule.local_start) <= inicio < _combine(day, rule.local_end):
+                return rule.unidade_id
+        return None
     # **O horário incluído à mão vence a cadência da semana** (2026-11-19).
     # As janelas de atendimento extra são desenhadas primeiro, e a célula da
     # regra semanal que se sobrepõe a uma célula já desenhada não entra.
@@ -294,7 +321,10 @@ def day_grid(physician_membership_id, day, appointments=None, include_cancelled=
     # excluir 14h15 e 15h e incluir 14h30 deixou o período 14h30–15h15 aberto
     # e sem célula nenhuma, invisível, e todo novo "Incluir horário" ali era
     # recusado como "já é horário de atendimento".
-    janelas = sorted((b.start_at, b.end_at) for b in extra) + sorted(declared)
+    janelas = (
+        sorted((b.start_at, b.end_at, b.unidade_id) for b in extra)
+        + sorted((inicio, fim, _unidade_da_regra(inicio)) for inicio, fim in declared)
+    )
 
     # O horário excluído fecha como bloqueio (`open_intervals` já o
     # desconta), mas não vira célula "blocked": a tela não o desenha.
@@ -312,7 +342,7 @@ def day_grid(physician_membership_id, day, appointments=None, include_cancelled=
 
     cells = []
     desenhadas = []
-    for window_start, window_end in janelas:
+    for window_start, window_end, unidade_da_janela in janelas:
         cursor = window_start
         while cursor + timedelta(minutes=step) <= window_end:
             cell_end = cursor + timedelta(minutes=step)
@@ -358,6 +388,7 @@ def day_grid(physician_membership_id, day, appointments=None, include_cancelled=
             mostrado = appointment if appointment is not None else realizado
             cells.append({
                 'start': cursor, 'end': cell_end, 'status': status,
+                'unidade_id': unidade_da_janela,
                 'appointment': appointment, 'block': block,
                 # A reserva que a célula exibe: a que ocupa, ou a que já
                 # aconteceu. A tela lê daqui para não precisar escolher.
@@ -404,6 +435,7 @@ def day_grid(physician_membership_id, day, appointments=None, include_cancelled=
             continue
         cells.append({
             'start': inicio, 'end': fim, 'status': 'blocked', 'unblock_id': None,
+            'unidade_id': pausa.unidade_id,
             'appointment': None, 'block': None, 'exibida': None, 'is_start': False,
             'reason': pausa.reason or 'Intervalo',
         })
@@ -415,7 +447,7 @@ def day_grid(physician_membership_id, day, appointments=None, include_cancelled=
     return cells
 
 
-def week_grid(physician_membership_id, week_start, include_cancelled=False):
+def week_grid(physician_membership_id, week_start, include_cancelled=False, unidade_id=None):
     """Sete dias de grade, com a régua de horários comum às colunas.
 
     Devolve `(horas, colunas)`. `horas` é a régua da esquerda; cada coluna
@@ -433,20 +465,20 @@ def week_grid(physician_membership_id, week_start, include_cancelled=False):
     inicio = _combine(days[0], time.min)
     fim = _combine(days[-1], time.min) + timedelta(days=1)
     todas_regras = list(
-        AvailabilityRule.objects.filter(
+        _regras_do_lugar(AvailabilityRule.objects.filter(
             physician_membership_id=physician_membership_id, starts_on__lte=days[-1],
-        ).filter(_ends_on_ok(days[0])).order_by('local_start')
+        ), unidade_id).filter(_ends_on_ok(days[0])).order_by('local_start')
     )
     todos_bloqueios = list(
-        ScheduleBlock.objects.filter(
+        _do_lugar_ou_do_medico(ScheduleBlock.objects.filter(
             physician_membership_id=physician_membership_id,
             start_at__lt=fim, end_at__gt=inicio,
-        ).order_by('start_at')
+        ), unidade_id).order_by('start_at')
     )
     todas_pausas = list(
-        RecurringBreak.objects.filter(
+        _do_lugar_ou_do_medico(RecurringBreak.objects.filter(
             physician_membership_id=physician_membership_id, starts_on__lte=days[-1],
-        ).filter(_ends_on_ok(days[0]))
+        ), unidade_id).filter(_ends_on_ok(days[0]))
     )
     reservas = Appointment.objects.filter(
         physician_membership_id=physician_membership_id,
@@ -494,7 +526,7 @@ def week_grid(physician_membership_id, week_start, include_cancelled=False):
     return ordered_times, columns
 
 
-def available_slots(physician_membership_id, day, minutes=None):
+def available_slots(physician_membership_id, day, minutes=None, unidade_id=None):
     """Horários em que **cabe** um atendimento de `minutes` neste dia.
 
     Diferente de `day_grid`: aqui a resposta é "onde dá para marcar uma
@@ -502,10 +534,10 @@ def available_slots(physician_membership_id, day, minutes=None):
     consideradas juntas. Uma primeira consulta de 80 minutos só aparece onde
     houver duas células livres seguidas.
     """
-    cells = day_grid(physician_membership_id, day)
+    cells = day_grid(physician_membership_id, day, unidade_id=unidade_id)
     if not cells:
         return []
-    step = slot_minutes_for(physician_membership_id, day)
+    step = slot_minutes_for(physician_membership_id, day, rules=rules_on(physician_membership_id, day, unidade_id))
     needed = max(1, -(-int(minutes or step) // step)) if step else 1
 
     slots = []
@@ -521,6 +553,20 @@ def available_slots(physician_membership_id, day, minutes=None):
         else:
             free_run = []
     return slots
+
+
+def unidade_da_celula(physician_membership_id, starts_at):
+    """A unidade da janela em que o horário começa, ou `None` (fora da grade).
+
+    É a regra da semana — ou o horário incluído à mão — que diz onde o médico
+    atende naquele momento; a marcação grava esse lugar. Fora da grade (o
+    encaixe) não há janela, e quem marca diz a unidade.
+    """
+    day = timezone.localtime(starts_at).date()
+    for cell in day_grid(physician_membership_id, day):
+        if cell['start'] <= starts_at < cell['end'] and cell.get('unidade_id'):
+            return cell['unidade_id']
+    return None
 
 
 def fits(physician_membership_id, starts_at, ends_at, ignorar=None):
@@ -594,7 +640,7 @@ def fits(physician_membership_id, starts_at, ends_at, ignorar=None):
     return True, ''
 
 
-def month_summary(physician_membership_id, days):
+def month_summary(physician_membership_id, days, unidade_id=None):
     """Contagem de horários livres e ocupados para cada dia da lista.
 
     Existe para a visão de mês poder responder "onde tem vaga" — que é a
@@ -612,15 +658,15 @@ def month_summary(physician_membership_id, days):
     day_end = _combine(end, time.min) + timedelta(days=1)
 
     all_rules = list(
-        AvailabilityRule.objects.filter(
+        _regras_do_lugar(AvailabilityRule.objects.filter(
             physician_membership_id=physician_membership_id, starts_on__lte=end,
-        ).filter(Q(ends_on__isnull=True) | Q(ends_on__gte=start))
+        ), unidade_id).filter(Q(ends_on__isnull=True) | Q(ends_on__gte=start))
     )
     all_blocks = list(
-        ScheduleBlock.objects.filter(
+        _do_lugar_ou_do_medico(ScheduleBlock.objects.filter(
             physician_membership_id=physician_membership_id,
             start_at__lt=day_end, end_at__gt=day_start,
-        )
+        ), unidade_id)
     )
     all_appointments = list(
         Appointment.objects.filter(
@@ -647,9 +693,9 @@ def month_summary(physician_membership_id, days):
     # regras: a visão de mês monta 42 grades, e uma consulta por grade
     # seriam 42 idas ao banco para desenhar um calendário.
     all_breaks = list(
-        RecurringBreak.objects.filter(
+        _do_lugar_ou_do_medico(RecurringBreak.objects.filter(
             physician_membership_id=physician_membership_id,
-        ).filter(Q(ends_on__isnull=True) | Q(ends_on__gte=days[0]))
+        ), unidade_id).filter(Q(ends_on__isnull=True) | Q(ends_on__gte=days[0]))
     )
 
     summary = {}

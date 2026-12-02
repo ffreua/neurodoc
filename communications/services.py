@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from patients.contacts import SELF_RELATIONSHIP, authorized_document_contacts
+from tenancy.unidades import do_documento, do_horario, nome_para_paciente
 
 from . import access
 from .email import EmailSendFailed, send_email
@@ -105,8 +106,12 @@ def _whatsapp_da_ocasiao(tenant_id, evento):
     return para_enviar(tenant_id, evento) is not None
 
 
-def _nome_da_clinica(tenant):
-    return (tenant.trade_name or tenant.legal_name or 'Clínica')[:60]
+def _nome_da_clinica(tenant, unidade=None):
+    """O `{{1}}` do WhatsApp: "Clínica — Unidade" com duas ou mais (decisão D6
+    de `docs/specs/2026-12-02-unidades.md`); com uma, o nome de sempre."""
+    from tenancy.unidades import nome_para_paciente
+
+    return nome_para_paciente(tenant, unidade, 60)
 
 
 def _data_e_hora(momento):
@@ -578,7 +583,7 @@ def deliver_document(document, force_new_link=False, envio_id=None):
                 _send(
                     delivery, _document_message(document, link, delivery.channel),
                     physician_membership=document.physician,
-                    whatsapp=('documento', [_nome_da_clinica(document.tenant), link]),
+                    whatsapp=('documento', [_nome_da_clinica(document.tenant, do_documento(document)), link]),
                 )
             deliveries.append(delivery)
             if _reserva_sms(contact, delivery):
@@ -676,12 +681,12 @@ def deliver_appointment_reminder(appointment, event_version):
     # aparecendo cedo ou perdendo a consulta, com a mensagem "certa".
     when = timezone.localtime(appointment.starts_at).strftime('%d/%m às %H:%M')
     clinic = (
-        appointment.tenant.trade_name or appointment.tenant.legal_name or 'Clinica'
+        nome_para_paciente(appointment.tenant, do_horario(appointment)) or 'Clinica'
     )[:24]
     message = _encurtar_para_sms(
         REMINDER_MESSAGE_TEMPLATE, clinic, '', when, '',
     )
-    variaveis = [_nome_da_clinica(appointment.tenant), *_data_e_hora(appointment.starts_at)]
+    variaveis = [_nome_da_clinica(appointment.tenant, do_horario(appointment)), *_data_e_hora(appointment.starts_at)]
     deliveries = []
     vistos = set()
     for contact in _proprio_primeiro(contacts):
@@ -744,9 +749,9 @@ def deliver_exam_reminder(reserva, event_version):
     if not contacts:
         _notify_no_contact(reserva.paciente, f'lembrete do exame de {when}')
         return []
-    clinic = (reserva.tenant.trade_name or reserva.tenant.legal_name or 'Clinica')[:24]
+    clinic = (nome_para_paciente(reserva.tenant, reserva.recurso.unidade) or 'Clinica')[:24]
     message = _encurtar_para_sms(LEMBRETE_EXAME_TEMPLATE, clinic, '', when, '')
-    variaveis = [_nome_da_clinica(reserva.tenant), *_data_e_hora(reserva.inicio)]
+    variaveis = [_nome_da_clinica(reserva.tenant, reserva.recurso.unidade), *_data_e_hora(reserva.inicio)]
     deliveries = []
     vistos = set()
     for contact in _proprio_primeiro(contacts):
@@ -1083,15 +1088,16 @@ def _confirmation_message(appointment, channel, motivo='booked'):
     propósito: um cancelamento sem esses dados não diz **qual** consulta
     caiu, e quem tem duas marcadas fica pior do que sem aviso.
     """
+    from tenancy.unidades import do_horario
+
     tenant = appointment.tenant
-    clinic = (tenant.trade_name or tenant.legal_name or 'Clinica')[:40]
+    unidade = do_horario(appointment)
+    clinic = (nome_para_paciente(tenant, unidade) or 'Clinica')[:40]
     doctor = (
         appointment.physician_membership.user.get_full_name()
         or appointment.physician_membership.user.email
     )
-    from tenancy.unidades import do_horario
-
-    telefone, endereco, mapa = _contato_e_endereco(do_horario(appointment))
+    telefone, endereco, mapa = _contato_e_endereco(unidade)
     when = timezone.localtime(appointment.starts_at).strftime('%d/%m/%Y às %H:%M')
     if channel == DeliveryChannel.EMAIL:
         if endereco:
@@ -1217,7 +1223,7 @@ def _aviso_por_whatsapp(appointment, motivo, event_version):
     evento = _EVENTO_DO_AVISO.get(motivo)
     if evento is None or not _whatsapp_da_ocasiao(appointment.tenant_id, evento):
         return []
-    variaveis = [_nome_da_clinica(appointment.tenant), *_data_e_hora(appointment.starts_at)]
+    variaveis = [_nome_da_clinica(appointment.tenant, do_horario(appointment)), *_data_e_hora(appointment.starts_at)]
     deliveries = []
     vistos = set()
     contatos = [

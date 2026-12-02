@@ -206,7 +206,7 @@ def _absolutos(texto):
 
 
 def _texto_para_modelo(completo):
-    from base.content import INSTAGRAM, PRONTDOC, RECURSOS, TRUNFOS, faq
+    from base.content import GESTAO, INSTAGRAM, PRONTDOC, RECURSOS, TRUNFOS, faq
     from base.paginas_seo import AREAS, RECURSOS as PAGINAS_RECURSOS
     from base.help_content import ARTICLES, FAQ_USO
     from tenancy.plans import PUBLIC_ORDER, PLANS, pricing
@@ -217,8 +217,12 @@ def _texto_para_modelo(completo):
         limites = (
             f"até {plano['max_patients']:,} pacientes ativos e {medicos} médico{'s' if medicos != 1 else ''}"
             .replace(',', '.')
-            if plano['max_patients'] else 'pacientes e médicos sem limite fixo'
+            if plano['max_patients'] else 'pacientes, médicos e unidades sem limite fixo'
         )
+        # As unidades (endereços da mesma clínica) desde 2026-12-02, do catálogo.
+        unidades = plano.get('max_unidades')
+        if plano['max_patients'] and unidades:
+            limites += f", {unidades} unidade" + ('s' if unidades != 1 else '')
         if preco['free']:
             valor = 'Grátis, sem prazo e sem cartão'
         elif not preco['quoted']:
@@ -240,12 +244,17 @@ def _texto_para_modelo(completo):
         # "os dados ficam no Brasil" estava aqui até 2026-11-18, e não era
         # verdade: o servidor fica nos Estados Unidos, como o contrato de
         # adesão diz (Anexo III). Texto para robô também é promessa.
-        'Prontuário eletrônico e gestão de consultório em português, feito por um '
-        'neurologista para neurologia e neurocirurgia. Funciona no navegador, sem '
-        'instalação, sob a LGPD.',
+        'Sistema de gestão de clínicas e consultórios com prontuário eletrônico, em '
+        'português, feito por um neurologista para neurologia e neurocirurgia: agenda, '
+        'prontuário, financeiro, documentos assinados, portal do paciente e faturamento '
+        'num lugar só. Funciona no navegador, sem instalação, sob a LGPD.',
         '',
         f"Para outras especialidades, o mesmo time mantém o {PRONTDOC['nome']} "
         f"({PRONTDOC['url']}): {PRONTDOC['texto']}",
+        '',
+        '## Em todos os planos, inclusive no Gratuito',
+        '',
+        *[f"- **{g['titulo']}**: {g['texto']}" for g in GESTAO],
         '',
         '## Destaques',
         '',

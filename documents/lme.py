@@ -579,7 +579,17 @@ def valores_iniciais(tenant, patient, physician_membership, encounter=None, base
     do_medico = _ultima_lme(tenant_id=tenant.id, physician=physician_membership)
     anterior = (do_medico.content_snapshot or {}) if do_medico is not None else {}
     inicial['medico_cns'] = anterior.get('medico_cns', '')
-    inicial['cnes'] = anterior.get('cnes') or _cnes_do_tiss(tenant.id)
+    # O CNES é do lugar (`docs/specs/2026-12-02-unidades.md`): o da unidade do
+    # atendimento, ou da principal, quando cadastrado — antes da última LME
+    # do médico, que pode ter sido em outra unidade.
+    from tenancy import unidades
+    from tenancy.models import Unidade
+
+    lugar = (
+        Unidade.objects.filter(id=unidades.id_do_atendimento(encounter.id)).first()
+        if encounter is not None else None
+    ) or unidades.principal(tenant.id)
+    inicial['cnes'] = lugar.cnes or anterior.get('cnes') or _cnes_do_tiss(tenant.id)
     inicial['estabelecimento'] = anterior.get('estabelecimento') or tenant.trade_name or tenant.legal_name
 
     if encounter is not None:

@@ -107,6 +107,10 @@ def switch_tenant(request, tenant_id):
     if membership is None:
         return False
     request.session['tenant_id'] = str(membership.tenant_id)
+    # A unidade atual é de uma clínica: trocar de clínica a esquece
+    # (`tenancy.unidades.CHAVE_DA_SESSAO`). Ela seria ignorada mesmo assim —
+    # não pertence à clínica nova —, mas ficaria na sessão à toa.
+    request.session.pop('unidade_id', None)
     record_audit_event(
         request.user, membership.tenant, 'tenancy.tenant_switched',
         object_type='membership', object_id=membership.id, outcome='success',

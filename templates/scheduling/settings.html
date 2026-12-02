@@ -64,6 +64,20 @@
                 <form method="post" action="{% url 'scheduling:publish-schedule' doctor.id %}" novalidate>
                     {% csrf_token %}
                     {% include "partials/form_errors.html" with form=schedule_form %}
+                    {% if nd_unidades %}
+                    {% comment %}Em qual unidade (docs/specs/2026-12-02-unidades.md). "Substituir"
+                    só encerra a grade desta unidade; a sobreposição com outra unidade é
+                    recusada, porque o médico não está em dois lugares ao mesmo tempo.{% endcomment %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="grade-unidade">Unidade</label>
+                        <select class="form-select" id="grade-unidade" name="unidade">
+                            {% for u in nd_unidades %}
+                            <option value="{{ u.id }}" {% if u.id == nd_unidade_atual.id %}selected{% endif %}>{{ u.nome }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="fs-11 text-muted">"Substituir" troca só a grade desta unidade.</span>
+                    </div>
+                    {% endif %}
                     <div class="mb-3">
                         <label class="form-label fw-semibold" id="weekdays-titulo">
                             {{ schedule_form.weekdays.label }}
@@ -215,6 +229,7 @@
                             <tr>
                                 <td class="ps-4 fw-semibold text-dark">
                                     {{ weekday_labels|nd_get:rule.weekday }}
+                                    {% if nd_unidades and rule.unidade %}<span class="d-block fs-11 fw-normal text-muted">{{ rule.unidade.nome }}</span>{% endif %}
                                 </td>
                                 <td><span class="fs-13">{{ rule.local_start|time:"H:i" }} — {{ rule.local_end|time:"H:i" }}</span></td>
                                 <td>

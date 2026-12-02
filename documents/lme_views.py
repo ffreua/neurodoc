@@ -77,9 +77,11 @@ class _LmeBase(ClinicalDocumentView):
         if not form.is_valid():
             return render(request, TEMPLATE, self._contexto(request, patient, encounter, form))
         try:
+            from tenancy import unidades
+
             documento = issuance.create_draft(
                 _tenant(request), patient, encounter, membro, request.user.id,
-                MedicalDocumentKind.LME, form.conteudo(),
+                MedicalDocumentKind.LME, form.conteudo(), unidade=unidades.atual(request),
             )
         except (ValueError, issuance.MissingPhysicianProfile) as exc:
             form.add_error(None, str(exc))

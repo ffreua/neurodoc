@@ -5,10 +5,15 @@ mesma pagina. Dois lugares para o mesmo texto e um deles envelhecendo.{% endcomm
 {% block content %}
 
 {% comment %}
-Página de vendas, repaginada em 2026-11-18 sobre a do ProntDoc: barra de
+Página de vendas, repaginada em 2026-11-18 sobre a do ProntDoc e enxugada em
+2026-12-02 (pedido do titular: o NeuroDoc se apresenta como **sistema de
+gestão completo** da clínica, e a página fica com o que vende). Barra de
 leitura, herói com a prévia desenhada da tela, faixa das áreas da neurologia,
-passos que enchem com a rolagem, os cinco trunfos (a IA primeiro), recursos
-com brilho que segue o cursor e a faixa escura de segurança. Todo movimento
+passos que enchem com a rolagem, a gestão que vem em todos os planos
+(`content.GESTAO`), os cinco trunfos (a IA primeiro) e a faixa escura de
+segurança. Saíram o "antes e depois", a grade de doze recursos (a gestão e os
+trunfos dizem o mesmo, e as páginas `/recursos/` continuam ligadas) e o bloco
+grande do manual, que virou faixa. Todo movimento
 cede a `prefers-reduced-motion` (`static/onboarding/landing.css`), e a página
 está inteira sem JavaScript.
 
@@ -37,14 +42,17 @@ todas.
         vendas rolava na horizontal.{% endcomment %}
         <div class="row align-items-center g-4 g-lg-5">
             <div class="col-lg-6">
-                <span class="nd-eyebrow nd-entra"><span class="nd-pulso" aria-hidden="true"></span>Neurologia e neurocirurgia · com IA</span>
+                <span class="nd-eyebrow nd-entra"><span class="nd-pulso" aria-hidden="true"></span>Gestão de clínica e consultório · neurologia e neurocirurgia</span>
                 {% comment %}O H1 diz "prontuário eletrônico" por extenso de propósito: é o
-                termo pelo qual se procura este produto (e `check_seo` o cobra).{% endcomment %}
-                <h1 class="nd-hero-title nd-entra" style="--nd-atraso: 80ms">O prontuário eletrônico de neurologia que <span class="nd-grifo">trabalha por você</span>.</h1>
+                termo pelo qual se procura este produto (e `check_seo` o cobra). Desde
+                2026-12-02 ele diz também que o produto é a **gestão** da clínica, e não
+                só o prontuário.{% endcomment %}
+                <h1 class="nd-hero-title nd-entra" style="--nd-atraso: 80ms">Prontuário eletrônico e <span class="nd-grifo">gestão completa</span> da sua clínica de neurologia.</h1>
                 <p class="nd-hero-lead nd-entra" style="--nd-atraso: 160ms">
-                    A IA redige, o portal atende o paciente, o WhatsApp sai num clique, a receita
-                    controlada vai pelo SNCR e o convênio fatura no TISS. Você examina, decide e
-                    assina — no estruturado ou no texto livre, do jeito que já escreve.
+                    Agenda, prontuário, financeiro, documentos assinados e o paciente atendido
+                    pelo portal e pelo WhatsApp — num sistema só. A IA redige, a receita
+                    controlada sai pelo SNCR e o convênio fatura no TISS. Você examina, decide
+                    e assina.
                 </p>
                 <div class="d-flex flex-wrap gap-2 nd-entra" style="--nd-atraso: 240ms">
                     <a class="btn btn-primary btn-lg nd-btn-brilho" href="#planos">Começar grátis agora</a>
@@ -54,6 +62,7 @@ todas.
                     Plano Gratuito sem cartão e sem prazo · Completo com IA por {{ degustacao.dias }} dias, de graça
                 </p>
                 <ul class="nd-selos list-unstyled d-flex flex-wrap gap-2 mb-0 nd-entra" style="--nd-atraso: 360ms">
+                    <li>{% include "onboarding/_icone.html" with nome="agenda" %}Agenda e financeiro</li>
                     <li>{% include "onboarding/_icone.html" with nome="ia" %}IA clínica</li>
                     <li>{% include "onboarding/_icone.html" with nome="receita" %}Receita no SNCR da Anvisa</li>
                     <li>{% include "onboarding/_icone.html" with nome="tiss" %}Padrão TISS da ANS</li>
@@ -106,13 +115,13 @@ trilho girar sem emenda, e sai para o leitor de tela.{% endcomment %}
     <div class="container">
         <div class="text-center mb-5 nd-reveal">
             <span class="nd-kicker">Como funciona</span>
-            <h2 class="fw-bold text-dark mt-1">Do horário marcado ao convênio faturado, sem trocar de sistema</h2>
+            <h2 class="fw-bold text-dark mt-1">Da agenda ao financeiro, sem trocar de sistema</h2>
         </div>
         <ol class="nd-passos list-unstyled" data-nd-passos>
             <li class="nd-reveal" data-nd-atraso="0">
                 <span class="nd-passo-icone">{% include "onboarding/_icone.html" with nome="agenda" %}</span>
-                <h3 class="fs-15 fw-bold text-dark">Agenda e lembrete</h3>
-                <p class="fs-13 text-muted mb-0">Grade por médico, lista de espera e o lembrete pelo WhatsApp da clínica num clique.</p>
+                <h3 class="fs-15 fw-bold text-dark">Agenda</h3>
+                <p class="fs-13 text-muted mb-0">Grade por médico, lista de espera, confirmação e o lembrete pelo WhatsApp da clínica num clique.</p>
             </li>
             <li class="nd-reveal" data-nd-atraso="1">
                 <span class="nd-passo-icone">{% include "onboarding/_icone.html" with nome="cerebro" %}</span>
@@ -126,10 +135,47 @@ trilho girar sem emenda, e sai para o leitor de tela.{% endcomment %}
             </li>
             <li class="nd-reveal" data-nd-atraso="3">
                 <span class="nd-passo-icone">{% include "onboarding/_icone.html" with nome="tiss" %}</span>
-                <h3 class="fs-15 fw-bold text-dark">Faturamento</h3>
-                <p class="fs-13 text-muted mb-0">Guia TISS pronta, lote em XML validado e o particular nos recebíveis.</p>
+                <h3 class="fs-15 fw-bold text-dark">Financeiro</h3>
+                <p class="fs-13 text-muted mb-0">A cobrança nasce no check-in, o pagamento entra no caixa e o convênio sai em guia TISS.</p>
             </li>
         </ol>
+    </div>
+</section>
+
+<!-- -------------------------------------------------------- gestão -->
+{% comment %}O que vem em todos os planos, inclusive no Gratuito (`content.GESTAO`,
+2026-12-02). Substitui a grade de doze recursos: a página ficou mais curta, e o
+que ela diz primeiro é que o sistema é a gestão inteira da clínica — os
+diferenciais vêm logo abaixo. O brilho que segue o cursor é o mesmo dos
+cartões de antes (`nd-spot`).{% endcomment %}
+<section class="nd-section bg-white" id="gestao">
+    <div class="container">
+        <div class="text-center mb-5 nd-reveal">
+            <span class="nd-kicker">Em todos os planos, inclusive no Gratuito</span>
+            <h2 class="fw-bold text-dark mt-1">A gestão completa da clínica, num sistema só</h2>
+            <p class="text-muted fs-14 mb-0 mx-auto nd-largura-texto">
+                Da agenda ao financeiro, do prontuário ao documento assinado: o
+                NeuroDoc é o sistema de gestão do consultório e da clínica, e
+                não só o lugar onde se escreve a consulta.
+            </p>
+        </div>
+        <div class="row g-4">
+            {% for g in gestao %}
+            <div class="col-lg-3 col-md-6 nd-reveal" data-nd-atraso="{% cycle 0 1 2 3 %}">
+                <div class="card h-100 nd-lift nd-spot{% if forloop.first %} nd-spot-destaque{% endif %}">
+                    <div class="card-body">
+                        <span class="nd-recurso-icone">{% include "onboarding/_icone.html" with nome=g.icone %}</span>
+                        <h3 class="fs-15 fw-bold text-dark mt-3">{{ g.titulo }}</h3>
+                        <p class="fs-13 text-muted mb-0">{{ g.texto }}</p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="text-center fs-13 mt-4 mb-0">
+            Em detalhe:
+            {% for p in recursos_paginas %}<a href="{% url 'onboarding:recurso' p.slug %}">{{ p.nome }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+        </p>
     </div>
 </section>
 
@@ -140,8 +186,8 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
 <section class="nd-section" id="ia">
     <div class="container">
         <div class="text-center mb-5 nd-reveal">
-            <span class="nd-kicker">Por que o NeuroDoc</span>
-            <h2 class="fw-bold text-dark mt-1">Cinco motivos para o seu consultório nunca mais voltar ao papel</h2>
+            <span class="nd-kicker">O que faz a diferença</span>
+            <h2 class="fw-bold text-dark mt-1">Cinco motivos para a sua clínica nunca mais voltar ao papel</h2>
         </div>
         {% for t in trunfos %}
         <div class="row align-items-center g-4 g-lg-5 nd-trunfo nd-trunfo-{{ t.chave }}">
@@ -185,108 +231,6 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
             </div>
         </div>
         {% endfor %}
-    </div>
-</section>
-
-<!-- ------------------------------------------------- antes e depois -->
-<section class="nd-section bg-white">
-    <div class="container">
-        <div class="text-center mb-4 nd-reveal">
-            <span class="nd-kicker">O que muda amanhã</span>
-            <h2 class="fw-bold text-dark mt-1">Menos retrabalho, mais neurologia</h2>
-        </div>
-        <div class="row g-4 nd-antes-depois">
-            <div class="col-lg-6 nd-reveal" data-nd-de="esquerda">
-                <div class="card h-100 border-0 nd-antes">
-                    <div class="card-body">
-                        <h3 class="fs-16 fw-bold text-dark mb-3">Hoje</h3>
-                        <ul class="nd-cross list-unstyled mb-0 fs-13">
-                            <li>O exame vira um parágrafo de texto corrido que ninguém relê</li>
-                            <li>A receita controlada sai do talonário, à caneta</li>
-                            <li>O WhatsApp da recepção lota de pedido de receita</li>
-                            <li>O escore da escala se perde num texto antigo</li>
-                            <li>A guia do convênio é redigitada no portal da operadora</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-6 nd-reveal" data-nd-de="direita">
-                <div class="card h-100 border-0 nd-depois">
-                    <div class="card-body">
-                        <h3 class="fs-16 fw-bold text-dark mb-3">Com o NeuroDoc</h3>
-                        <ul class="nd-tick list-unstyled mb-0 fs-13">
-                            <li>Exame por eixo, com o achado anormal em destaque — ou texto livre, se preferir</li>
-                            <li>Receita controlada eletrônica, numerada pela Anvisa e assinada</li>
-                            <li>O paciente pede pelo portal; o lembrete sai num clique</li>
-                            <li>Escalas calculadas e a evolução em gráfico</li>
-                            <li>Guia TISS preenchida e lote em XML validado</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ------------------------------------------------------- recursos -->
-<section class="nd-section" id="recursos">
-    <div class="container">
-        <div class="text-center mb-5 nd-reveal">
-            <span class="nd-kicker">Tudo o que vem junto</span>
-            <h2 class="fw-bold text-dark mt-1">Construído para a complexidade da neurologia</h2>
-            <p class="text-muted fs-14 mb-0 mx-auto nd-largura-texto">
-                O exame que você já faz de cabeça, registrado com a mesma precisão — e
-                transformado em documento claro, rápido de reler e com valor jurídico.
-            </p>
-        </div>
-        <div class="row g-4">
-            {% for item in recursos %}
-            <div class="col-lg-4 col-md-6 nd-reveal" data-nd-atraso="{% cycle 0 1 2 %}">
-                <div class="card h-100 nd-lift nd-spot">
-                    <div class="card-body">
-                        <span class="nd-recurso-icone">{% cycle "cerebro" "escala" "ia" "portal" "mensagem" "receita" "tiss" "exames" "assinatura" "historico" "agenda" "cofre" as icone silent %}{% include "onboarding/_icone.html" with nome=icone %}</span>
-                        <h3 class="fs-15 fw-bold text-dark mt-3">{{ item.titulo }}</h3>
-                        <p class="fs-13 text-muted mb-0">{{ item.texto }}</p>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        <p class="text-center fs-13 mt-4 mb-0">
-            Em detalhe:
-            {% for p in recursos_paginas %}<a href="{% url 'onboarding:recurso' p.slug %}">{{ p.nome }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
-        </p>
-    </div>
-</section>
-
-<!-- ------------------------------------------------------ neurologia -->
-<section class="nd-section bg-white" id="neurologia">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-lg-9 text-center mb-5 nd-reveal">
-                <span class="nd-kicker">Áreas da neurologia</span>
-                <h2 class="fw-bold text-dark mt-1">{{ especialidades.titulo }}</h2>
-                <p class="text-muted fs-14 mb-0 mx-auto nd-largura-texto">{{ especialidades.texto }}</p>
-            </div>
-        </div>
-        <div class="row g-3">
-            {% for a in areas %}
-            <div class="col-lg-4 col-md-6 nd-reveal" data-nd-atraso="{% cycle 0 1 2 %}">
-                <a class="card h-100 text-decoration-none nd-especialidade" href="{% url 'onboarding:area' a.slug %}">
-                    <div class="card-body">
-                        <span class="nd-especialidade-check">{% include "onboarding/_icone.html" with nome="check" %}</span>
-                        <h3 class="fs-15 fw-bold text-dark mb-1">{{ a.nome }}</h3>
-                        <p class="fs-12 text-muted mb-2">{{ a.descricao }}</p>
-                        <span class="fs-12 fw-semibold text-primary nd-link-seta">Ver a página {% include "onboarding/_icone.html" with nome="seta" %}</span>
-                    </div>
-                </a>
-            </div>
-            {% endfor %}
-        </div>
-        <p class="fs-13 text-muted mt-4 mb-0 border-start border-3 ps-3">
-            {{ especialidades.fecho }}
-            <a href="{{ prontdoc.url }}" rel="noopener">{{ prontdoc.rotulo }}</a>
-        </p>
     </div>
 </section>
 
@@ -372,6 +316,18 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
                 {% endfor %}
             </div>
         </div>
+        {% comment %}O que vem em todos os planos (`content.GESTAO`), **antes** dos
+        cartões (2026-12-02): quem compara quatro cartões precisa saber primeiro o
+        que é comum, para ler neles só a diferença. A linha "Agenda de exames" do
+        cartão era lida como "a agenda", e a de pacientes parecia faltar nos
+        outros planos.{% endcomment %}
+        <div class="nd-todos-planos mx-auto mb-4 nd-reveal" role="note">
+            <span class="nd-todos-titulo">Em todos os planos, inclusive no Gratuito</span>
+            <ul class="list-unstyled mb-0">
+                {% for g in gestao %}<li>{% include "onboarding/_icone.html" with nome="check" %}{{ g.curto }}</li>{% endfor %}
+            </ul>
+            <a class="nd-todos-link nd-link-seta" href="#gestao">O que cada um faz {% include "onboarding/_icone.html" with nome="seta" %}</a>
+        </div>
         <div class="row g-4">
             {% for plan in plans %}
             <div class="col-xl-3 col-md-6 nd-reveal">
@@ -428,6 +384,13 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
                             {% endif %}
                         </div>
 
+                        {% comment %}A primeira coisa do cartão, igual nos quatro: a agenda de
+                        pacientes é de todos os planos, e é o que quem compara
+                        precisa ler antes das linhas que mudam.{% endcomment %}
+                        <div class="nd-plano-agenda mb-3">
+                            {% include "onboarding/_icone.html" with nome="agenda" %}
+                            <div><b>Gestão completa da agenda de pacientes</b><small>com prontuário, financeiro e portal · em todos os planos</small></div>
+                        </div>
                         <div class="nd-plan-limits mb-3">
                             <div class="d-flex justify-content-between fs-13">
                                 <span class="text-muted">Pacientes</span>
@@ -439,6 +402,14 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
                                 <span class="text-muted">Médicos</span>
                                 <span class="fw-bold text-dark">
                                     {% if plan.max_doctors %}{{ plan.max_doctors }}{% else %}ilimitado{% endif %}
+                                </span>
+                            </div>
+                            {% comment %}Unidades: os endereços da mesma clínica (decisão D1 de
+                            2026-12-02), do catálogo como os outros limites.{% endcomment %}
+                            <div class="d-flex justify-content-between fs-13">
+                                <span class="text-muted">Unidades (endereços)</span>
+                                <span class="fw-bold text-dark">
+                                    {% if not plan.max_unidades %}ilimitado{% elif plan.max_unidades == 1 %}1{% else %}até {{ plan.max_unidades }}{% endif %}
                                 </span>
                             </div>
                             {% comment %}Os recursos que mudam de plano para plano ficam
@@ -455,7 +426,7 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
                                 {% if plan.tiss %}<span class="fw-bold text-success text-nowrap">incluído</span>{% else %}<span class="fw-bold text-muted text-nowrap">não incluído</span>{% endif %}
                             </div>
                             <div class="d-flex justify-content-between fs-13">
-                                <span class="text-muted">Agenda de exames</span>
+                                <span class="text-muted">Agenda de exames (equipamentos)</span>
                                 {% if plan.tiss %}<span class="fw-bold text-success text-nowrap">incluída</span>{% else %}<span class="fw-bold text-muted text-nowrap">não incluída</span>{% endif %}
                             </div>
                             <div class="d-flex justify-content-between fs-13">
@@ -589,9 +560,10 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
         {% comment %}As três formas de pagamento lado a lado, sempre visíveis e
         sem depender de JavaScript: é a resposta inteira a "quanto custa", e o
         número que se confere com o celular na mão antes de fechar.{% endcomment %}
-        <div class="row justify-content-center mt-5 nd-reveal">
+        <div class="row justify-content-center mt-4 nd-reveal">
             <div class="col-lg-10">
-                <h3 class="fs-16 fw-bold text-dark text-center mb-3">Compare os períodos</h3>
+                <details class="nd-detalhes">
+                <summary>Compare os períodos lado a lado</summary>
                 <div class="table-responsive nd-comparativo">
                     <table class="table align-middle mb-0">
                         <caption class="fs-11 text-muted">Valores dos planos pagos. Cada período é pago de uma vez, sem renovação automática; a coluna dos 12 meses serve só para comparar.</caption>
@@ -614,6 +586,7 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
                         </tbody>
                     </table>
                 </div>
+                </details>
             </div>
         </div>
 
@@ -630,11 +603,11 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
         grande que já negociou um contrato de IA não quer o prontuário dela
         saindo por outro fornecedor — e saber que pode apontar para o
         contrato próprio é o que a deixa avançar.{% endcomment %}
-        <div class="row justify-content-center mt-5">
-            <div class="col-lg-9">
-                <div class="card border-0 bg-light">
-                    <div class="card-body p-4">
-                        <h6 class="fw-bold text-dark mb-3">Sobre a IA clínica, o SMS e o e-mail</h6>
+        <div class="row justify-content-center mt-3">
+            <div class="col-lg-10">
+                <details class="nd-detalhes">
+                    <summary>Sobre a IA clínica, o SMS e o e-mail</summary>
+                    <div class="nd-detalhes-corpo">
                         <p class="fs-13 text-muted mb-3">
                             Nos planos <strong>Básico</strong> e acima, o <strong>SMS</strong>
                             funciona desde o primeiro acesso; a <strong>IA clínica</strong>
@@ -670,7 +643,7 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
                             para que a reputação do remetente seja a da clínica que escreve.
                         </p>
                     </div>
-                </div>
+                </details>
             </div>
         </div>
         <p class="fs-11 text-muted text-center mt-4 mb-0">
@@ -681,57 +654,25 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
     </div>
 </section>
 
-<!-- --------------------------------------------------------- manual -->
-{% comment %}O manual entra **antes** do FAQ e antes do contato: quem está
-decidindo quer ver o sistema funcionando, e um manual público com as telas
-reais responde isso melhor do que qualquer parágrafo de venda.{% endcomment %}
-<section class="nd-section bg-white">
+<!-- ------------------------------------------------------ neurologia -->
+<section class="nd-section bg-white" id="neurologia">
     <div class="container">
-        <div class="row align-items-center g-4 g-lg-5">
-            <div class="col-lg-6 nd-reveal" data-nd-de="esquerda">
-                <span class="nd-kicker">Sem surpresa</span>
-                <h2 class="fw-bold text-dark mt-1">Veja o sistema por dentro antes de decidir</h2>
-                <p class="fs-14 text-muted">
-                    O manual de uso é público: cada processo passo a passo, com as telas reais
-                    ao lado — cadastrar paciente, marcar na agenda, escrever o prontuário,
-                    emitir e assinar um documento, entregar ao paciente.
-                </p>
-                <div class="d-flex flex-wrap gap-2">
-                    <a class="btn btn-primary" href="{% url 'onboarding:help' %}">Abrir o manual</a>
-                    <a class="btn btn-outline-primary" href="{% url 'onboarding:help-article' primeiros_passos.slug %}">
-                        Primeiros passos
-                    </a>
-                    <a class="btn btn-outline-secondary" href="{% url 'onboarding:help-faq' %}">
-                        Perguntas frequentes
-                    </a>
-                </div>
-            </div>
-            <div class="col-lg-6 nd-reveal" data-nd-de="direita">
-                <div class="row g-3">
-                    <div class="col-12">
-                        <a class="card h-100 text-decoration-none nd-help-card border-primary"
-                           href="{% url 'onboarding:help-article' primeiros_passos.slug %}">
-                            <div class="card-body py-3">
-                                <span class="badge bg-soft-primary text-primary fs-11 mb-1">Comece aqui</span>
-                                <h3 class="fw-bold text-dark fs-13 mb-1">{{ primeiros_passos.title }}</h3>
-                                <p class="fs-11 text-muted mb-0">{{ primeiros_passos.summary }}</p>
-                            </div>
-                        </a>
-                    </div>
-                    {% for item in manual_destaques %}
-                    <div class="col-6">
-                        <a class="card h-100 text-decoration-none nd-help-card"
-                           href="{% url 'onboarding:help-article' item.slug %}">
-                            <div class="card-body py-3">
-                                <h3 class="fw-bold text-dark fs-13 mb-1">{{ item.title }}</h3>
-                                <p class="fs-11 text-muted mb-0">{{ item.summary|truncatechars:64 }}</p>
-                            </div>
-                        </a>
-                    </div>
-                    {% endfor %}
-                </div>
+        <div class="row justify-content-center">
+            <div class="col-lg-9 text-center mb-4 nd-reveal">
+                <span class="nd-kicker">Áreas da neurologia</span>
+                <h2 class="fw-bold text-dark mt-1">{{ especialidades.titulo }}</h2>
+                <p class="text-muted fs-14 mb-0 mx-auto nd-largura-texto">{{ especialidades.texto }}</p>
             </div>
         </div>
+        <div class="nd-especialidade-links text-center nd-reveal">
+            {% for a in areas %}
+            <a class="btn btn-sm btn-light m-1" href="{% url 'onboarding:area' a.slug %}" title="{{ a.descricao }}">{{ a.nome }}</a>
+            {% endfor %}
+        </div>
+        <p class="fs-13 text-muted mt-4 mb-0 mx-auto text-center nd-largura-texto">
+            {{ especialidades.fecho }}
+            <a href="{{ prontdoc.url }}" rel="noopener">{{ prontdoc.rotulo }}</a>
+        </p>
     </div>
 </section>
 
@@ -778,6 +719,32 @@ argumento de confiança, não de venda.{% endcomment %}
                     <button type="button" class="btn btn-sm btn-light d-inline-flex align-middle ms-1 py-0"
                             data-nd-copy="nd-pix">Copiar</button>
                 </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- --------------------------------------------------------- manual -->
+{% comment %}O manual numa faixa, e não mais numa seção inteira (2026-12-02):
+continua sendo a resposta a "quero ver o sistema por dentro", agora sem
+alongar a página. Os artigos de `manual_destaques` e o "Primeiros passos"
+ficam ligados daqui — o e-mail de boas-vindas e `check_boas_vindas` contam
+com eles.{% endcomment %}
+<section class="nd-section nd-section-compacta pb-0">
+    <div class="container">
+        <div class="nd-manual-faixa nd-reveal">
+            <div class="flex-grow-1">
+                <span class="nd-kicker">Manual público</span>
+                <h2 class="fs-20 fw-bold text-dark mt-1 mb-2">Veja o sistema por dentro antes de decidir</h2>
+                <p class="fs-13 text-muted mb-2">Cada processo passo a passo, com as telas reais:</p>
+                <div class="d-flex flex-wrap gap-1">
+                    <a class="btn btn-sm btn-light" href="{% url 'onboarding:help-article' primeiros_passos.slug %}">{{ primeiros_passos.title }}</a>
+                    {% for item in manual_destaques %}<a class="btn btn-sm btn-light" href="{% url 'onboarding:help-article' item.slug %}">{{ item.title }}</a>{% endfor %}
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                <a class="btn btn-primary" href="{% url 'onboarding:help' %}">Abrir o manual</a>
+                <a class="btn btn-outline-secondary" href="{% url 'onboarding:help-faq' %}">Perguntas de uso</a>
             </div>
         </div>
     </div>
@@ -864,10 +831,11 @@ feito para ele.{% endcomment %}
 <section class="nd-section nd-section-compacta pt-0">
     <div class="container">
         <div class="nd-cta-final nd-reveal">
-            <h2 class="fw-bold text-white">Comece hoje. Atenda melhor amanhã.</h2>
+            <h2 class="fw-bold text-white">A clínica inteira num sistema só. Comece hoje.</h2>
             <p class="fs-15 mx-auto nd-largura-texto">
-                Gratuito para sempre, sem cartão — ou o Completo com IA, TISS e agenda de
-                exames por {{ degustacao.dias }} dias, de graça. Nada é apagado se você mudar de ideia.
+                Agenda, prontuário e financeiro no Gratuito, para sempre e sem cartão — ou o
+                Completo com IA, TISS e agenda de exames por {{ degustacao.dias }} dias, de graça.
+                Nada é apagado se você mudar de ideia.
             </p>
             <a class="btn btn-light btn-lg nd-btn-brilho" href="#planos">Escolher meu plano</a>
         </div>

@@ -157,8 +157,10 @@ def _dados_da_clinica(tenant, unidade=None):
         telefone, endereco, _mapa = _contato_e_endereco_da_clinica(tenant)
     else:
         telefone, endereco, _mapa = _contato_e_endereco(unidade)
+    from tenancy.unidades import nome_para_paciente
+
     return {
-        'clinica': tenant.trade_name or tenant.legal_name or 'clínica',
+        'clinica': nome_para_paciente(tenant, unidade) or 'clínica',
         'endereco': endereco,
         'telefone_clinica': telefone,
     }

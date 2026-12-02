@@ -30,16 +30,29 @@ horário — diferente da grade, que é de um médico por vez. Aqui a pergunta �
 <div class="card mb-3 nd-no-print">
     <div class="card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-inline-flex align-items-center gap-1">
-            <a class="btn btn-icon btn-sm btn-light" href="?date={{ prev_day|date:'Y-m-d' }}"
+            <a class="btn btn-icon btn-sm btn-light" href="?date={{ prev_day|date:'Y-m-d' }}{% if agenda_todas %}&unidade=todas{% endif %}"
                aria-label="Dia anterior">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
             </a>
-            <a class="btn btn-sm btn-light" href="?date={{ today|date:'Y-m-d' }}">Hoje</a>
-            <a class="btn btn-icon btn-sm btn-light" href="?date={{ next_day|date:'Y-m-d' }}"
+            <a class="btn btn-sm btn-light" href="?date={{ today|date:'Y-m-d' }}{% if agenda_todas %}&unidade=todas{% endif %}">Hoje</a>
+            <a class="btn btn-icon btn-sm btn-light" href="?date={{ next_day|date:'Y-m-d' }}{% if agenda_todas %}&unidade=todas{% endif %}"
                aria-label="Próximo dia">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </a>
             <span class="fw-bold text-dark ms-2">{{ day|date:"l, d/m/Y" }}</span>
+            {% if agenda_unidades %}
+            {% comment %}O dia de uma unidade, ou de todas (docs/specs/2026-12-02-unidades.md).
+            Abre na unidade atual — a recepção da Paulista vê quem chega à Paulista.{% endcomment %}
+            <form method="get" class="ms-2">
+                <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+                <select class="form-select form-select-sm" name="unidade" data-nd-autosubmit aria-label="Unidade do balcão">
+                    <option value="todas" {% if agenda_todas %}selected{% endif %}>Todas as unidades</option>
+                    {% for u in agenda_unidades %}
+                    <option value="{{ u.id }}" {% if agenda_unidade and u.id == agenda_unidade.id %}selected{% endif %}>{{ u.nome }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            {% endif %}
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="badge bg-soft-primary text-primary">{{ counts.total }} na agenda</span>
@@ -101,7 +114,7 @@ horário — diferente da grade, que é de um médico por vez. Aqui a pergunta �
                             <span class="d-block fs-11 text-muted">{{ contact.phone }}</span>
                             {% endfor %}
                         </td>
-                        <td><span class="fs-12 text-muted">{{ appointment.physician_membership.user.get_full_name }}</span></td>
+                        <td><span class="fs-12 text-muted">{{ appointment.physician_membership.user.get_full_name }}</span>{% if agenda_todas and appointment.unidade_id %}<span class="d-block fs-11 text-muted">{{ nomes_unidades|nd_get:appointment.unidade_id }}</span>{% endif %}</td>
                         <td><span class="fs-12">{{ appointment.get_type_display }}</span></td>
                         <td>
                             {% if appointment.status == 'confirmed' %}

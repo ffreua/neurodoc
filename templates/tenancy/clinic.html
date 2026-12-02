@@ -93,6 +93,13 @@
                         que o paciente lê.
                     </span>
                 </div>
+                {% if nd_unidades %}
+                <div class="alert alert-soft-primary fs-12" role="note">
+                    Esta clínica tem {{ nd_unidades|length }} unidades. O endereço e o telefone abaixo
+                    são os da unidade <strong>principal</strong>; os de cada unidade se editam em
+                    <a href="{% url 'tenancy:unidades' %}">Unidades</a>.
+                </div>
+                {% endif %}
                 <form method="post" novalidate>
                     {% csrf_token %}
                     {% include "partials/form_fields.html" %}

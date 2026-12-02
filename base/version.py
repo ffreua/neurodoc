@@ -482,7 +482,26 @@ carimbá-la na publicação.
 #: `tenancy`, `scheduling`, `clinical`, `documents`, `finance`, `agenda_exames` e
 #: `tiss`.
 
-VERSION = '1.67'
+#: A **1.68** (2026-12-02, junto com o ProntDoc 1.23.0): **várias unidades na mesma
+#: clínica** (Entrega 2 de `docs/specs/2026-12-02-unidades.md`). Organização →
+#: **Unidades** (criar, editar, tornar principal, arquivar), com o limite do plano
+#: (uma no Gratuito e no Básico, **até três no Completo**, sem teto no
+#: Personalizado, e o desvio no console); em Equipe, **onde cada um atua** (não
+#: restringe acesso); a **unidade atual** num seletor no cabeçalho, só com duas ou
+#: mais. A agenda por unidade: Configurar horários publica a grade numa unidade
+#: ("Substituir" só mexe nela; o médico não fica em duas unidades no mesmo
+#: horário), a semana, o dia, o mês e o balcão mostram uma unidade ou todas, e a
+#: marcação grava o lugar da célula (o encaixe, a unidade atual; remarcar para
+#: outra unidade troca o endereço do aviso). O papel e as mensagens dizem
+#: **"Clínica — Unidade"** e o endereço de onde o paciente é atendido; o
+#: atendimento e o documento sem horário ficam na unidade atual; a LME usa o
+#: CNES da unidade. Com uma unidade, nada muda. Migração em `tenancy`.
+#: Na mesma versão, a **página de vendas como sistema de gestão**: o herói, a
+#: busca, o JSON-LD e o `llms.txt` dizem "gestão completa"; a seção "Em todos
+#: os planos" (`content.GESTAO`) vem antes dos diferenciais, e cada cartão
+#: abre com a agenda de pacientes e lista só o que o plano acrescenta.
+
+VERSION = '1.68'
 
 #: Nome do marco, quando houver. Aparece ao lado da versão nas telas de
 #: instalação; vazio não mostra nada, e é o padrão — inventar um apelido

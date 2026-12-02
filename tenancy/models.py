@@ -100,6 +100,9 @@ class Tenant(TimestampedModel):
     )
     patient_limit_override = models.PositiveIntegerField(null=True, blank=True)
     doctor_limit_override = models.PositiveIntegerField(null=True, blank=True)
+    #: Unidades além do plano, negociadas e gravadas pelo console com motivo
+    #: (`docs/specs/2026-12-02-unidades.md`, D1). Nulo cai no plano.
+    unidade_limit_override = models.PositiveIntegerField(null=True, blank=True)
     #: Por que esta clínica tem o plano e os limites que tem — contrato,
     #: cortesia, piloto. É o que responde à pergunta um ano depois, quando
     #: quem combinou já não lembra e o e-mail se perdeu.
@@ -558,6 +561,30 @@ class Unidade(TenantModel):
 
     def __str__(self):
         return self.nome
+
+
+class AtuacaoNaUnidade(TenantModel):
+    """Em quais unidades uma pessoa da equipe atua.
+
+    **Sem nenhuma linha, a pessoa atua em todas** — que é o estado de todo
+    vínculo de antes das unidades, e por isso nada é preenchido na migração.
+    Não restringe acesso (decisão D2 de `docs/specs/2026-12-02-unidades.md`:
+    o paciente é da clínica, e a secretária da Paulista atende o paciente de
+    Moema). Serve para três coisas: a unidade que a pessoa vê primeiro, os
+    médicos que aparecem na agenda de cada unidade e o e-mail da agenda do
+    dia.
+    """
+
+    membership = models.ForeignKey(Membership, on_delete=models.CASCADE, related_name='atuacoes')
+    unidade = models.ForeignKey(Unidade, on_delete=models.PROTECT, related_name='+')
+
+    class Meta(TenantModel.Meta):
+        constraints = TenantModel.Meta.constraints + [
+            models.UniqueConstraint(fields=['membership', 'unidade'], name='tenancy_atuacao_uniq'),
+        ]
+
+    def __str__(self):
+        return f'{self.membership_id} em {self.unidade_id}'
 
 
 class InvitationPurpose(models.TextChoices):

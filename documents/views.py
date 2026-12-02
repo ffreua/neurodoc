@@ -444,8 +444,11 @@ class PatientDocumentCreateView(ClinicalDocumentView):
 
         tenant = Tenant.objects.get(id=request.access_context.tenant_id)
         try:
+            from tenancy import unidades
+
             document = issuance.create_draft(
                 tenant, paciente, None, physician_membership, request.user.id, kind, content_fields,
+                unidade=unidades.atual(request),
             )
         except (ValueError, issuance.MissingPhysicianProfile) as exc:
             form.add_error(None, str(exc))

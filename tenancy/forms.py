@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
-from .models import ClinicProfile, Role
+from .models import ClinicProfile, Role, Unidade
 
 #: Texto que explica cada papel na hora de concedê-lo.
 #:
@@ -379,3 +379,81 @@ class ClinicMessageForm(forms.Form):
         if len(texto) < 10:
             raise forms.ValidationError('Escreva um pouco mais — assim não dá para ajudar.')
         return texto
+
+
+class UnidadeForm(forms.ModelForm):
+    """Uma unidade da clínica: o nome e o lugar (`docs/specs/2026-12-02-unidades.md`).
+
+    Os rótulos são os da Identidade da clínica, porque são os mesmos campos —
+    o endereço que sai no papel e o telefone que o paciente liga. O CNPJ e o
+    CNES são do estabelecimento; a validação (raiz do CNPJ, sete dígitos do
+    CNES) mora no modelo, que a tela e o serviço chamam do mesmo jeito.
+    """
+
+    class Meta:
+        model = Unidade
+        fields = [
+            'nome', 'address_line', 'address_district', 'city', 'state', 'postal_code',
+            'phone', 'email', 'cnpj', 'cnes',
+        ]
+        labels = {
+            'nome': 'Nome da unidade',
+            'address_line': 'Endereço',
+            'address_district': 'Bairro',
+            'city': 'Município',
+            'state': 'UF',
+            'postal_code': 'CEP',
+            'phone': 'Telefone',
+            'email': 'E-mail de contato',
+            'cnpj': 'CNPJ da filial',
+            'cnes': 'CNES',
+        }
+        help_texts = {
+            'nome': 'Como a equipe e o paciente reconhecem o lugar: "Paulista", "Moema". '
+                    'Com mais de uma unidade, as mensagens dizem "Clínica — Unidade".',
+            'cnpj': 'Só se esta unidade é filial com CNPJ próprio — com a mesma raiz '
+                    '(os oito primeiros caracteres) do CNPJ da clínica. Vazio usa o da clínica.',
+            'cnes': 'O cadastro do estabelecimento no CNES, se houver. Vai na LME e na guia TISS '
+                    'do que for atendido aqui.',
+        }
+        widgets = {
+            'nome': forms.TextInput(attrs={'placeholder': 'Ex.: Paulista'}),
+            'address_line': forms.TextInput(attrs={'placeholder': 'Rua, número, complemento'}),
+            'state': forms.TextInput(attrs={'maxlength': '2', 'placeholder': 'SP'}),
+            'postal_code': forms.TextInput(attrs={'placeholder': '01310-100'}),
+            'phone': forms.TextInput(attrs={'inputmode': 'tel', 'placeholder': '(11) 3333-0000'}),
+            'cnpj': forms.TextInput(attrs={'placeholder': '00.000.000/0002-00'}),
+            'cnes': forms.TextInput(attrs={'inputmode': 'numeric', 'maxlength': '7'}),
+        }
+
+    #: Com máscara cabe 18 caracteres; a coluna guarda 14. Sem isto, quem
+    #: digitava "11.444.777/0002-42" levava "no máximo 14 caracteres" antes de
+    #: a máscara sair (achado pelo `check_unidades_cadastro`).
+    cnpj = forms.CharField(
+        label='CNPJ da filial', max_length=18, required=False,
+        widget=forms.TextInput(attrs={'placeholder': '00.000.000/0002-00'}),
+    )
+
+    def __init__(self, *args, tenant_id=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['cnpj'].help_text = self.Meta.help_texts['cnpj']
+        # A clínica antes de validar: a regra do CNPJ (mesma raiz da clínica)
+        # mora no modelo e pergunta por ela. Sem isto, toda filial era
+        # recusada como "organização cadastrada por CPF".
+        if tenant_id is not None and not self.instance.tenant_id:
+            self.instance.tenant_id = tenant_id
+
+    def clean_nome(self):
+        return ' '.join((self.cleaned_data.get('nome') or '').split())
+
+    def clean_cnpj(self):
+        from base.validators import normalizar_cnpj
+
+        return normalizar_cnpj(self.cleaned_data.get('cnpj') or '')
+
+    def clean_state(self):
+        return (self.cleaned_data.get('state') or '').upper()
+
+    def dados(self):
+        """Só os campos da tela, para o serviço gravar e a trilha contar."""
+        return {campo: self.cleaned_data.get(campo, '') or '' for campo in self.Meta.fields}

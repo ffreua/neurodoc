@@ -100,6 +100,7 @@ dentro do template do Django vira ilegível rápido.{% endcomment %}
                     aria-label="Marcar {{ cell.start|date:'d/m' }} às {{ cell.start|date:'H:i' }}">
                 <span class="nd-slot-free-label">Livre</span>
                 <span class="nd-slot-free-time">{{ cell.start|date:'H:i' }}h</span>
+                {% if agenda_todas and cell.unidade_id %}<span class="d-block fs-10 text-muted">{{ nomes_unidades|nd_get:cell.unidade_id }}</span>{% endif %}
             </button>
             {% elif cell.status == 'busy' %}
             <button type="button" class="nd-slot nd-slot-busy {% if not cell.is_start %}is-continuation{% endif %}"

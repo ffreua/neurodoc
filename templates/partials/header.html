@@ -19,6 +19,20 @@
                 {{ nd_tenant.trade_name|default:nd_tenant.legal_name }}
             </span>
             {% endif %}
+            {% if nd_unidades %}
+            {% comment %}A unidade atual (docs/specs/2026-12-02-unidades.md): só com
+            duas ou mais. Muda o lugar que a pessoa vê primeiro — agenda, balcão,
+            o endereço do documento novo —, nunca o que ela pode abrir.{% endcomment %}
+            <form method="post" action="{% url 'tenancy:trocar-unidade' %}" class="ms-2 d-flex align-items-center">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <select name="unidade_id" class="form-select form-select-sm" data-nd-autosubmit aria-label="Unidade atual">
+                    {% for u in nd_unidades %}
+                    <option value="{{ u.id }}" {% if u.id == nd_unidade_atual.id %}selected{% endif %}>{{ u.nome }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            {% endif %}
         </div>
 
         <div class="header-right ms-auto">

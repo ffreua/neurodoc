@@ -97,6 +97,7 @@ def rules_for(membership, reference_date=None):
         AvailabilityRule.objects
         .filter(physician_membership=membership)
         .filter(models_ends_on_ok(reference_date))
+        .select_related('unidade')
         .order_by('weekday', 'local_start')
     )
 
@@ -168,8 +169,15 @@ def holidays_to_review(context, membership, start, end):
     `ScheduleBlock` de feriado naquele dia para este médico — assim reabrir a
     tela mostra o estado atual em vez de sugerir tudo de novo.
     """
-    state, city = _practice_place(membership)
-    rows = holidays_in_range(context.tenant_id, start, end, state=state, city=city)
+    # Um médico que atende em duas cidades revisa os feriados das duas: o da
+    # cidade de cada unidade em que ele tem grade. O bloqueio continua sendo
+    # do médico e confirmado um a um nesta tela — quem atende em Campinas no
+    # feriado municipal de São Paulo simplesmente não o marca.
+    encontrados = {}
+    for state, city in _practice_places(membership):
+        for row in holidays_in_range(context.tenant_id, start, end, state=state, city=city):
+            encontrados[(row['date'], row['name'])] = row
+    rows = sorted(encontrados.values(), key=lambda row: row['date'])
     blocked_dates = set(
         timezone.localtime(block.start_at).date()
         for block in ScheduleBlock.objects.filter(
@@ -207,6 +215,27 @@ def _practice_place(membership):
 
     unidade = principal(membership.tenant_id)
     return (unidade.state or '').strip(), (unidade.city or '').strip()
+
+
+def _practice_places(membership):
+    """Os lugares (UF, município) das unidades em que o médico tem grade vigente.
+
+    Sem grade nenhuma, o da principal — o mesmo de `_practice_place`, que é o
+    que a clínica de uma unidade sempre viu.
+    """
+    from tenancy.models import Unidade
+
+    hoje = timezone.localdate()
+    ids = set(
+        AvailabilityRule.objects.filter(physician_membership=membership)
+        .filter(models_ends_on_ok(hoje)).values_list('unidade_id', flat=True)
+    )
+    ids.discard(None)
+    lugares = [
+        ((u.state or '').strip(), (u.city or '').strip())
+        for u in Unidade.objects.filter(id__in=ids, tenant_id=membership.tenant_id)
+    ]
+    return sorted(set(lugares)) or [_practice_place(membership)]
 
 
 @transaction.atomic
@@ -322,11 +351,19 @@ def publish_weekly_schedule(context, membership, data):
     weekdays = [int(day) for day in data['weekdays']]
     starts_on = data['starts_on']
     ends_on = data.get('ends_on')
+    # A grade é de uma unidade (`docs/specs/2026-12-02-unidades.md`): a
+    # escolhida na tela, senão a principal. "Substituir" encerra só o que é
+    # dela — publicar a terça à tarde de Moema não pode apagar a terça de
+    # manhã da Paulista. A sobreposição, essa sim, é conferida em todas: o
+    # médico não está em dois lugares ao mesmo tempo.
+    from tenancy.unidades import principal
+
+    unidade = data.get('unidade') or principal(context.tenant_id)
 
     replaced = 0
     if data.get('replace_existing'):
         current = AvailabilityRule.objects.filter(
-            physician_membership=membership, weekday__in=weekdays,
+            physician_membership=membership, weekday__in=weekdays, unidade=unidade,
         ).filter(models_ends_on_ok(starts_on))
         for rule in current:
             if rule.starts_on >= starts_on:
@@ -345,7 +382,7 @@ def publish_weekly_schedule(context, membership, data):
     pausas_encerradas = 0
     if data.get('replace_existing'):
         for pausa in RecurringBreak.objects.filter(
-            physician_membership=membership, weekday__in=weekdays,
+            physician_membership=membership, weekday__in=weekdays, unidade=unidade,
         ).filter(models_ends_on_ok(starts_on)):
             if pausa.starts_on >= starts_on:
                 pausa.delete()
@@ -360,6 +397,13 @@ def publish_weekly_schedule(context, membership, data):
     )
     if conflito:
         regra = conflito[0]
+        if regra.unidade_id and regra.unidade_id != unidade.id:
+            raise RegraSobreposta(
+                f'O médico já atende na unidade {regra.unidade.nome} na {_DIAS[regra.weekday]}, das '
+                f'{regra.local_start.strftime("%H:%M")} às {regra.local_end.strftime("%H:%M")}. '
+                'Ele não pode estar em duas unidades no mesmo horário: escolha um horário que não '
+                'se cruze com esse, ou encerre a grade da outra unidade antes.'
+            )
         raise RegraSobreposta(
             f'Já existe horário de atendimento na {_DIAS[regra.weekday]}, das '
             f'{regra.local_start.strftime("%H:%M")} às {regra.local_end.strftime("%H:%M")}, '
@@ -376,7 +420,7 @@ def publish_weekly_schedule(context, membership, data):
             starts_on=starts_on, ends_on=ends_on,
             slot_minutes=data['slot_minutes'],
             buffer_minutes=data.get('buffer_minutes') or 0,
-            appointment_type=AppointmentType.OTHER,
+            appointment_type=AppointmentType.OTHER, unidade=unidade,
         )
         rule.full_clean()
         rule.save()
@@ -387,6 +431,7 @@ def publish_weekly_schedule(context, membership, data):
                 tenant_id=context.tenant_id, physician_membership=membership,
                 weekday=weekday, local_start=pausa['inicio'], local_end=pausa['fim'],
                 starts_on=starts_on, ends_on=ends_on, reason=pausa.get('motivo', ''),
+                unidade=unidade,
             )
             linha.full_clean()
             linha.save()
@@ -403,6 +448,7 @@ def publish_weekly_schedule(context, membership, data):
             'pausas': [
                 f"{p['inicio']}-{p['fim']}" for p in (data.get('pausas') or [])
             ],
+            'unidade': str(unidade.id),
         },
     )
     return {

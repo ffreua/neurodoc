@@ -72,17 +72,74 @@ def _parse_date(value, default=None):
     return lida
 
 
-def _doctors(request):
+def _doctors(request, unidade=None):
+    from django.db.models import Q
+
     from tenancy.models import Membership, MembershipStatus, Role
 
+    consulta = Membership.objects.filter(
+        tenant_id=request.access_context.tenant_id, status=MembershipStatus.ACTIVE,
+        roles__contains=[Role.DOCTOR],
+    )
+    if unidade is not None:
+        # Os médicos que atuam nesta unidade — e quem não foi restrito a
+        # nenhuma, que atua em todas (`tenancy.AtuacaoNaUnidade`).
+        consulta = consulta.filter(
+            Q(atuacoes__isnull=True) | Q(atuacoes__unidade=unidade),
+        ).distinct()
     return list(
-        Membership.objects.filter(
-            tenant_id=request.access_context.tenant_id, status=MembershipStatus.ACTIVE,
-            roles__contains=[Role.DOCTOR],
-        ).select_related('user', 'user__physician_profile').order_by(
+        consulta.select_related('user', 'user__physician_profile').order_by(
             'user__first_name', 'user__email',
         )
     )
+
+
+def _unidade_da_agenda(request):
+    """A unidade que a agenda mostra; `None` é "todas" (e a agenda de sempre).
+
+    Com uma unidade só, sempre `None`: nada muda para quem não tem duas
+    (`docs/specs/2026-12-02-unidades.md`, UN-01). Com várias, `?unidade=todas`
+    mostra todas nesta tela, `?unidade=<id>` troca a unidade atual — fica na
+    sessão, como pelo seletor do cabeçalho, e os redirecionamentos depois de
+    marcar voltam a ela —, e sem nada vale a atual.
+    """
+    from tenancy import unidades
+
+    if not unidades.tem_varias(request.access_context.tenant_id):
+        return None
+    pedido = request.GET.get('unidade')
+    if pedido == 'todas':
+        return None
+    if pedido:
+        escolhida = unidades.definir_atual(request, pedido)
+        if escolhida is not None:
+            return escolhida
+    return unidades.atual(request)
+
+
+def _contexto_de_unidades(request, unidade):
+    """O que a barra e as células precisam para dizer onde."""
+    from tenancy import unidades
+
+    lista = unidades.ordenadas(request.access_context.tenant_id)
+    if len(lista) < 2:
+        return {'agenda_unidades': [], 'agenda_unidade': None, 'agenda_todas': False, 'nomes_unidades': {}}
+    return {
+        'agenda_unidades': lista,
+        'agenda_unidade': unidade,
+        'agenda_todas': unidade is None,
+        'nomes_unidades': {u.id: u.nome for u in lista},
+    }
+
+
+def _unidade_atual(request):
+    """A unidade de quem está marcando — vale só fora da grade (o encaixe).
+
+    Dentro da grade, quem decide o lugar é a célula (`services.reserve_appointment`).
+    """
+    from tenancy import unidades
+
+    return unidades.atual(request)
 
 
 def _own_membership(request):
@@ -122,7 +179,7 @@ def _doctor_to_configure_or_404(request, membership_id):
     return doctor
 
 
-def _nav_urls(route, doctor, current, previous, following, today):
+def _nav_urls(route, doctor, current, previous, following, today, todas=False):
     """URLs de navegação da barra da agenda, montadas em Python.
 
     O template do Django não compõe querystring sem virar ilegível, e a barra
@@ -131,6 +188,8 @@ def _nav_urls(route, doctor, current, previous, following, today):
     """
     base = reverse(route)
     physician = f'physician={doctor.id}&' if doctor else ''
+    if todas:
+        physician += 'unidade=todas&'
     return {
         'date_param': current,
         'prev_url': f'{base}?{physician}date={previous.isoformat()}',
@@ -210,7 +269,9 @@ class AgendaWeekView(TenantScopedView):
     """
 
     def get(self, request):
-        doctors = _doctors(request)
+        unidade = _unidade_da_agenda(request)
+        unidades_ctx = _contexto_de_unidades(request, unidade)
+        doctors = _doctors(request, unidade)
         doctor = _selected_doctor(request, doctors)
         day = _parse_date(request.GET.get('date'))
         week_start = day - timedelta(days=day.weekday())
@@ -221,16 +282,17 @@ class AgendaWeekView(TenantScopedView):
             'week_start': week_start, 'week_end': week_start + timedelta(days=6),
             'today': today,
             'appointment_types': AppointmentType.choices,
+            **unidades_ctx,
             **_nav_urls(
                 'scheduling:week', doctor, week_start,
                 week_start - timedelta(days=7), week_start + timedelta(days=7),
-                today - timedelta(days=today.weekday()),
+                today - timedelta(days=today.weekday()), todas=unidades_ctx['agenda_todas'],
             ),
         }
         if doctor is None:
             return render(request, 'scheduling/agenda.html', context)
 
-        times, columns = week_grid(doctor.id, week_start)
+        times, columns = week_grid(doctor.id, week_start, unidade_id=getattr(unidade, 'id', None))
         context.update({
             'times': times, 'columns': columns,
             **_booking_context(request, doctor, week_start),
@@ -248,7 +310,9 @@ class AgendaDayView(TenantScopedView):
     """Um dia em detalhe — a lista que serve no balcão e no celular."""
 
     def get(self, request):
-        doctors = _doctors(request)
+        unidade = _unidade_da_agenda(request)
+        unidades_ctx = _contexto_de_unidades(request, unidade)
+        doctors = _doctors(request, unidade)
         doctor = _selected_doctor(request, doctors)
         day = _parse_date(request.GET.get('date'))
         today = timezone.localdate()
@@ -256,14 +320,16 @@ class AgendaDayView(TenantScopedView):
             'doctors': doctors, 'doctor': doctor, 'view_mode': 'day', 'day': day,
             'today': today,
             'appointment_types': AppointmentType.choices,
+            **unidades_ctx,
             **_nav_urls(
                 'scheduling:day', doctor, day,
                 day - timedelta(days=1), day + timedelta(days=1), today,
+                todas=unidades_ctx['agenda_todas'],
             ),
         }
         if doctor is None:
             return render(request, 'scheduling/agenda_day.html', context)
-        cells = day_grid(doctor.id, day)
+        cells = day_grid(doctor.id, day, unidade_id=getattr(unidade, 'id', None))
         context.update({
             'cells': cells,
             **_booking_context(request, doctor, day),
@@ -278,7 +344,9 @@ class AgendaMonthView(TenantScopedView):
     """Mês em blocos, com vagas visíveis e marcação direta."""
 
     def get(self, request):
-        doctors = _doctors(request)
+        unidade = _unidade_da_agenda(request)
+        unidades_ctx = _contexto_de_unidades(request, unidade)
+        doctors = _doctors(request, unidade)
         doctor = _selected_doctor(request, doctors)
         day = _parse_date(request.GET.get('date'))
         month_start = day.replace(day=1)
@@ -296,7 +364,10 @@ class AgendaMonthView(TenantScopedView):
         # A contagem de livres é o que responde "onde tem vaga", que é a
         # pergunta de quem está remarcando ao telefone. Uma célula com
         # apenas "2 pacientes" não diz se ainda cabe alguém.
-        summary = month_summary(doctor.id, days) if doctor is not None else {}
+        summary = (
+            month_summary(doctor.id, days, unidade_id=getattr(unidade, 'id', None))
+            if doctor is not None else {}
+        )
 
         weeks, week = [], []
         for day in days:
@@ -360,10 +431,11 @@ class AgendaMonthView(TenantScopedView):
             'month_start': month_start, 'weeks': weeks, 'today': today,
             'totals': totals,
             **booking_context,
+            **unidades_ctx,
             **_nav_urls(
                 'scheduling:month', doctor, month_start,
                 (month_start - timedelta(days=1)).replace(day=1), next_month,
-                today.replace(day=1),
+                today.replace(day=1), todas=unidades_ctx['agenda_todas'],
             ),
         })
 
@@ -452,6 +524,14 @@ class ScheduleSettingsSaveView(ScheduleConfigView):
                 ScheduleSettingsView()._context(request, doctor, schedule_form=form),
             )
         dados = dict(form.cleaned_data, pausas=form.pausas_declaradas())
+        # A unidade da grade (`docs/specs/2026-12-02-unidades.md`): a escolhida
+        # no formulário, se for desta clínica; senão a atual de quem publica.
+        from tenancy import unidades
+
+        dados['unidade'] = (
+            unidades.da_clinica(request.access_context.tenant_id, request.POST.get('unidade'))
+            or unidades.atual(request)
+        )
         try:
             result = publishing.publish_weekly_schedule(request.access_context, doctor, dados)
         except publishing.RegraSobreposta as exc:
@@ -550,6 +630,7 @@ class ExtraHoursCreateView(ScheduleConfigView):
             block = services.include_extra_hours(
                 request.access_context, doctor, day, form.cleaned_data['start_time'],
                 form.cleaned_data['cells'], reason=form.cleaned_data.get('reason', ''),
+                unidade=_unidade_atual(request),
             )
         except services.SchedulingError as exc:
             messages.error(request, str(exc))
@@ -908,6 +989,7 @@ class QuickBookingView(TenantScopedView):
                     override_reason=form.cleaned_data.get('override_reason', ''),
                     override_by=_own_membership(request),
                     teleatendimento=form.cleaned_data.get('teleatendimento') or False,
+                    unidade=_unidade_atual(request),
                 )
         except PlanLimitReached as limite:
             messages.error(request, limite.message())
@@ -982,6 +1064,7 @@ class QuickBookingView(TenantScopedView):
                     override_reason=form.cleaned_data.get('override_reason', ''),
                     override_by=ator,
                     teleatendimento=form.cleaned_data.get('teleatendimento') or False,
+                    unidade=_unidade_atual(request),
                 )
                 desmarcada = espera.marcar_agendada(ctx, entrada, appointment, ator=ator)
         except (espera.EsperaError, services.SchedulingError) as exc:
@@ -1739,6 +1822,7 @@ class ReserveAppointmentView(TenantScopedView):
                 is_overbook=form.cleaned_data['is_overbook'],
                 override_reason=form.cleaned_data['override_reason'],
                 override_by=_own_membership(request),
+                unidade=_unidade_atual(request),
             )
         except services.SchedulingError as exc:
             form.add_error(None, str(exc))
@@ -1795,8 +1879,12 @@ class SecretaryDeskView(TenantScopedView):
         day = _parse_date(request.GET.get('date'))
         from .models import Appointment
 
+        unidade = _unidade_da_agenda(request)
+        consulta = scope_to_tenant(Appointment.objects.all(), request.access_context)
+        if unidade is not None:
+            consulta = consulta.filter(unidade=unidade)
         appointments = list(
-            scope_to_tenant(Appointment.objects.all(), request.access_context)
+            consulta
             .filter(starts_at__date=day)
             .exclude(status=AppointmentStatus.CANCELLED)
             .select_related(
@@ -1816,6 +1904,7 @@ class SecretaryDeskView(TenantScopedView):
             if appointment.patient.registration_stage == 'preliminary'
         ]
         return render(request, 'scheduling/desk.html', {
+            **_contexto_de_unidades(request, unidade),
             'appointments': appointments, 'day': day, 'today': timezone.localdate(),
             'prev_day': day - timedelta(days=1), 'next_day': day + timedelta(days=1),
             'doctors': _doctors(request),

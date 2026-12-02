@@ -17,7 +17,7 @@ from tenancy.services import (
 )
 
 from .content import (
-    AUTOR, CODIGO_ABERTO, ESPECIALIDADES, INSTAGRAM, NOVIDADE, NOVIDADES, PRONTDOC, RECURSOS, TRUNFOS, faq,
+    AUTOR, GESTAO, CODIGO_ABERTO, ESPECIALIDADES, INSTAGRAM, NOVIDADE, NOVIDADES, PRONTDOC, RECURSOS, TRUNFOS, faq,
 )
 from .help_content import ARTICLES as HELP_ARTICLES, article_by_slug
 from .paginas_seo import AREAS as PAGINAS_AREAS, RECURSOS as PAGINAS_RECURSOS
@@ -239,6 +239,9 @@ class LandingView(View):
             'codigo_aberto': CODIGO_ABERTO,
             'instagram': INSTAGRAM,
             'recursos': RECURSOS,
+            # O que vem em todos os planos (2026-12-02): a seção da gestão e
+            # a faixa acima dos cartões de plano.
+            'gestao': GESTAO,
             # Para quem o NeuroDoc e (as areas da neurologia) e para onde
             # vai quem nao e (o ProntDoc). Do catalogo, como o resto do texto.
             'especialidades': ESPECIALIDADES,

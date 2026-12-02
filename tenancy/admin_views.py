@@ -30,7 +30,7 @@ from accounts.services import invalidate_user_sessions, revoke_membership, send_
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from audit.services import record_audit_event
 
-from . import branding, clinic_messages
+from . import branding, clinic_messages, unidades
 from .forms import (
     ClinicMessageForm, ClinicPortalForm, ClinicProfileForm, CollaboratorInvitationForm,
     MembershipRolesForm, PhysicianProfileForm,
@@ -96,6 +96,15 @@ def _team_rows(tenant_id):
         ).values_list('user_id', flat=True)
     )
     rows = []
+    # Onde cada um atua (`docs/specs/2026-12-02-unidades.md`): uma consulta
+    # para a equipe inteira, e não uma por linha.
+    from .models import AtuacaoNaUnidade
+
+    atuacao = {}
+    for membership_id, unidade_id in AtuacaoNaUnidade.objects.filter(
+        tenant_id=tenant_id, unidade__ativa=True,
+    ).values_list('membership_id', 'unidade_id'):
+        atuacao.setdefault(membership_id, set()).add(unidade_id)
     for membership in memberships:
         profile = profiles.get(membership.user_id)
         is_doctor = Role.DOCTOR in (membership.roles or [])
@@ -121,6 +130,8 @@ def _team_rows(tenant_id):
             'signing_blocker': blocker,
             'has_mfa': membership.user_id in mfa_user_ids,
             'roles_form': MembershipRolesForm(initial={'roles': membership.roles or []}),
+            # Vazio é "atua em todas" — o estado de quem nunca foi restrito.
+            'unidades_ids': atuacao.get(membership.id, set()),
             # Formulário do registro profissional só para quem tem o papel:
             # instanciar para toda a equipe montaria um formulário por
             # secretária, que a tela não usa.
@@ -160,6 +171,8 @@ class TeamView(OrgAdminView):
     def _context(self, request, **overrides):
         context = {
             'rows': _team_rows(self.tenant_id),
+            # Só com mais de uma: com uma, "onde atua" não tem o que escolher.
+            'unidades_da_clinica': (lambda u: u if len(u) > 1 else [])(unidades.ordenadas(self.tenant_id)),
             'invitations': _pending_invitations(self.tenant_id),
             'invite_form': CollaboratorInvitationForm(),
             'tenant': self.membership.tenant,

@@ -187,7 +187,7 @@ def _next_document_number(tenant_id, kind):
 
 @transaction.atomic
 def create_draft(tenant, patient, encounter, physician_membership, actor_id, kind, content_fields,
-                  version=1, replaces_document=None):
+                  version=1, replaces_document=None, unidade=None):
     from accounts.models import PhysicianProfile
 
     if not PhysicianProfile.objects.filter(user_id=physician_membership.user_id).exists():
@@ -201,6 +201,10 @@ def create_draft(tenant, patient, encounter, physician_membership, actor_id, kin
         kind=kind, version=version, replaces_document=replaces_document,
         content_snapshot=dict(content_fields), status=MedicalDocumentStatus.DRAFT,
         validation_token=new_validation_token(),
+        # Sem atendimento nem original, a unidade de quem emite; com eles, a
+        # cadeia do `save()` (`tenancy.unidades`) — o papel sai do endereço da
+        # consulta, e não de onde a secretária está agora.
+        unidade=unidade if encounter is None and replaces_document is None else None,
     )
     pdf_bytes = render_medical_document_pdf(document)
     document.pdf_attachment = store_generated_attachment(
