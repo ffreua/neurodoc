@@ -71,7 +71,7 @@ class InicioView(TissView):
     def get(self, request):
         tenant_id = request.access_context.tenant_id
         return render(request, 'tiss/inicio.html', {
-            'prestadores': Prestador.objects.filter(tenant_id=tenant_id).order_by('-ativo', 'nome'),
+            'prestadores': Prestador.objects.filter(tenant_id=tenant_id).select_related('unidade').order_by('-ativo', 'nome'),
             'credenciamentos': (
                 Credenciamento.objects.filter(tenant_id=tenant_id)
                 .select_related('prestador', 'operadora').order_by('-ativo', 'operadora__name')

@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
-from .models import ClinicProfile, Role, Unidade
+from .models import CAMPOS_DO_LUGAR, ClinicProfile, Role, Unidade
 
 #: Texto que explica cada papel na hora de concedê-lo.
 #:
@@ -202,6 +202,14 @@ class ClinicProfileForm(forms.ModelForm):
     dizia "não se editam aqui" sobre os três. Quem quisesse corrigir o
     nome que o paciente lê precisava pedir a quem administra a
     instalação.
+
+    **O endereço, o telefone e o e-mail são da unidade principal**, e
+    também ficam fora do `Meta` (Entrega 4 de
+    `docs/specs/2026-12-02-unidades.md`, regra E4-2). A tela é a mesma de
+    sempre para quem usa, mas o lugar tem uma fonte só: com o perfil e a
+    unidade guardando cada um o seu endereço, a cópia entre os dois era
+    o que podia divergir. Os campos vêm do modelo da unidade, com os
+    limites dela, e a view os grava por `unidades.editar`.
     """
 
     trade_name = forms.CharField(
@@ -210,6 +218,26 @@ class ClinicProfileForm(forms.ModelForm):
                   'receita, no cabeçalho do documento, no menu do sistema e nas '
                   'mensagens. Vazio usa a razão social.',
         widget=forms.TextInput(attrs={'placeholder': 'Ex.: Consultório Dr. Fulano'}),
+    )
+
+    address_line = Unidade._meta.get_field('address_line').formfield(
+        label='Endereço', widget=forms.TextInput(attrs={'placeholder': 'Rua, número, complemento'}),
+    )
+    address_district = Unidade._meta.get_field('address_district').formfield(label='Bairro')
+    city = Unidade._meta.get_field('city').formfield(label='Município')
+    state = Unidade._meta.get_field('state').formfield(
+        label='UF', widget=forms.TextInput(attrs={'maxlength': '2', 'placeholder': 'SP'}),
+    )
+    postal_code = Unidade._meta.get_field('postal_code').formfield(
+        label='CEP', widget=forms.TextInput(attrs={'placeholder': '01310-100'}),
+    )
+    phone = Unidade._meta.get_field('phone').formfield(
+        label='Telefone', widget=forms.TextInput(attrs={'inputmode': 'tel', 'placeholder': '(11) 3333-0000'}),
+    )
+    email = Unidade._meta.get_field('email').formfield(
+        label='E-mail de contato',
+        help_text='Aparece no cabeçalho do documento. Não é o remetente do '
+                  'sistema — esse fica em Mensageria.',
     )
 
     #: A ordem em que os campos aparecem. `trade_name` nasce fora do
@@ -221,38 +249,32 @@ class ClinicProfileForm(forms.ModelForm):
         'dpo_name', 'dpo_email', 'dpo_phone',
     ]
 
-    def __init__(self, *args, tenant=None, **kwargs):
+    def __init__(self, *args, tenant=None, principal=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.tenant = tenant
         if tenant is not None and not self.is_bound:
             self.fields['trade_name'].initial = tenant.trade_name
+        if principal is not None and not self.is_bound:
+            for campo in CAMPOS_DO_LUGAR:
+                self.fields[campo].initial = getattr(principal, campo)
+
+    def lugar(self):
+        """O endereço, o telefone e o e-mail digitados — para a unidade principal."""
+        return {campo: self.cleaned_data.get(campo) or '' for campo in CAMPOS_DO_LUGAR}
 
     def clean_trade_name(self):
         return (self.cleaned_data.get('trade_name') or '').strip()
 
     class Meta:
         model = ClinicProfile
-        fields = [
-            'address_line', 'address_district', 'city', 'state', 'postal_code',
-            'phone', 'email', 'website',
-            'dpo_name', 'dpo_email', 'dpo_phone',
-        ]
+        fields = ['website', 'dpo_name', 'dpo_email', 'dpo_phone']
         labels = {
-            'address_line': 'Endereço',
-            'address_district': 'Bairro',
-            'city': 'Município',
-            'state': 'UF',
-            'postal_code': 'CEP',
-            'phone': 'Telefone',
-            'email': 'E-mail de contato',
             'website': 'Site',
             'dpo_name': 'Encarregado de dados (nome)',
             'dpo_email': 'E-mail do encarregado',
             'dpo_phone': 'Telefone do encarregado',
         }
         help_texts = {
-            'email': 'Aparece no cabeçalho do documento. Não é o remetente do '
-                     'sistema — esse fica em Mensageria.',
             'dpo_name': 'Quem responde por dados pessoais nesta clínica. A LGPD '
                         '(art. 41, §1º) manda divulgar o contato publicamente, e é '
                         'para cá que o paciente escreve para exercer um direito. '
@@ -260,12 +282,6 @@ class ClinicProfileForm(forms.ModelForm):
             'dpo_email': 'Publicado no portal do paciente. Enquanto estiver vazio, '
                          'o portal diz que o canal ainda não foi designado — em vez '
                          'de prometer um endereço que não existe.',
-        }
-        widgets = {
-            'address_line': forms.TextInput(attrs={'placeholder': 'Rua, número, complemento'}),
-            'state': forms.TextInput(attrs={'maxlength': '2', 'placeholder': 'SP'}),
-            'postal_code': forms.TextInput(attrs={'placeholder': '01310-100'}),
-            'phone': forms.TextInput(attrs={'inputmode': 'tel', 'placeholder': '(11) 3333-0000'}),
         }
 
     def clean_state(self):

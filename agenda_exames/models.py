@@ -69,8 +69,10 @@ class Recurso(TenantModel):
     #: a reserva e a cobrança do exame herdam dela, e o lembrete leva o
     #: endereço dela. A trava contra duas reservas ao mesmo tempo continua por
     #: recurso.
+    #: Obrigatória no banco desde a Entrega 4; `blank=True` porque quem a
+    #: preenche, quando o caminho não a diz, é o carimbo do `save()`.
     unidade = models.ForeignKey(
-        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+        'tenancy.Unidade', on_delete=models.PROTECT, blank=True, related_name='+',
     )
 
     class Meta(TenantModel.Meta):

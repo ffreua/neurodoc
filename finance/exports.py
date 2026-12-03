@@ -39,6 +39,7 @@ def competence_rows(receivables):
             'fiscal_document_number': receivable.fiscal_document_number,
             'doctor_share_amount': str(snapshot.get('doctor_share_amount') or ''),
             'payment_category': str(snapshot.get('payment_category') or ''),
+            'unidade': receivable.unidade.nome if receivable.unidade_id else '',
         }
 
 
@@ -68,7 +69,14 @@ def caixa_rows(movimentos):
             'method': m['metodo'],
             'external_reference': m['referencia'],
             'fiscal_document_number': m['nota'],
+            'unidade': m.get('unidade', ''),
         }
+
+
+#: A coluna das unidades, **no fim** e só na clínica com duas ou mais
+#: (`docs/specs/2026-12-02-unidades.md`, E3-1): quem importa a planilha por
+#: posição de coluna não vê nada mudar.
+COLUNA_UNIDADE = ('Unidade', 'unidade')
 
 
 def render_excel_csv(rows, columns):

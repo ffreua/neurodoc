@@ -114,8 +114,10 @@ class Receivable(TenantModel):
     #: herdada do horário, do atendimento ou do recurso do exame. Gravada aqui
     #: porque a cobrança não tem coluna de médico nem de lugar — sem ela, o
     #: financeiro por unidade teria de adivinhar pela origem a cada consulta.
+    #: Obrigatória no banco desde a Entrega 4; `blank=True` porque quem a
+    #: preenche, quando o caminho não a diz, é o carimbo do `save()`.
     unidade = models.ForeignKey(
-        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+        'tenancy.Unidade', on_delete=models.PROTECT, blank=True, related_name='+',
     )
 
     class Meta(TenantModel.Meta):

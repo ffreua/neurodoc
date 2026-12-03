@@ -442,20 +442,13 @@ class ClinicProfile(TenantModel):
             cep = f'{digitos[:5]}-{digitos[5:]}'
         return ' — '.join(p for p in [street, place, cep] if p)
 
-    def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        # Enquanto a tela de Unidades não existe (Entrega 1 de
-        # `docs/specs/2026-12-02-unidades.md`), quem edita o endereço é esta
-        # tela, e quem o imprime já é a unidade principal: o perfil se copia
-        # nela a cada gravação. Com isso o papel não muda, e voltar o código à
-        # versão anterior continua imprimindo o endereço certo — o perfil
-        # segue sendo a fonte. Gravação só do logotipo ou do portal não toca
-        # no endereço e não copia nada.
-        campos = kwargs.get('update_fields')
-        if campos is None or set(campos) & set(CAMPOS_DO_LUGAR):
-            from .unidades import espelhar_perfil
-
-            espelhar_perfil(self)
+    # O endereço, o bairro, a cidade, a UF, o CEP, o telefone e o e-mail
+    # (`CAMPOS_DO_LUGAR`) ficam neste modelo **sem escrita** desde a
+    # Entrega 4 de `docs/specs/2026-12-02-unidades.md`: a fonte do lugar é
+    # a unidade principal, e a tela de Identidade grava nela. Até ali o
+    # perfil se copiava na principal a cada gravação (a escrita dupla da
+    # transição). As colunas ficam para o código anterior à 1.67 ler num
+    # rollback, e saem numa versão posterior.
 
     def __str__(self):
         return f'Identidade de {self.tenant_id}'

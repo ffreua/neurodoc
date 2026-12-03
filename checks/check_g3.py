@@ -223,11 +223,14 @@ r = owner.post('/app/org/clinica/', {
     'phone': '(11) 3333-0000', 'email': 'contato@clinica.example.com', 'website': '',
 }, follow=True)
 profile_c.refresh_from_db()
+# Desde a Entrega 4 o lugar gravado pela tela é o da unidade principal.
+from tenancy.unidades import principal as _principal
+lugar_c = _principal(profile_c.tenant_id)
 print('  ->', note(r))
-print('  cabecalho:', profile_c.address_summary())
-if profile_c.state != 'SP':
-    failures.append(f'UF nao normalizada: {profile_c.state}')
-if 'Av. Paulista' not in profile_c.address_summary():
+print('  cabecalho:', lugar_c.address_summary())
+if lugar_c.state != 'SP':
+    failures.append(f'UF nao normalizada: {lugar_c.state}')
+if 'Av. Paulista' not in lugar_c.address_summary():
     failures.append('endereco nao gravado')
 
 r = owner.post('/app/org/clinica/logotipo/', {'action': 'remove'}, follow=True)

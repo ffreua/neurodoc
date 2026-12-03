@@ -80,3 +80,5 @@ e foram corrigidos em `b26c256`, adaptados aos dois tipos de atendimento.
 | MD-2026-12-02-01 | [Unidades da clínica, Entrega 1: a fundação](mudancas/2026-12-02-M01-unidades-fundacao.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-02-01) | — |
 | MD-2026-12-02-02 | [Unidades da clínica, Entrega 2: várias unidades de verdade](mudancas/2026-12-02-M02-unidades-entrega-2.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-02-02) | — |
 | MD-2026-12-02-03 | [A página de vendas como sistema de gestão](mudancas/2026-12-02-M03-vitrine-gestao.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-02-03) | — |
+| MD-2026-12-03-01 | [Unidades, Entrega 3: financeiro, relatórios e TISS por unidade](mudancas/2026-12-03-M01-unidades-entrega-3.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-03-01) | — |
+| MD-2026-12-03-02 | [Unidades, Entrega 4: endurecimento](mudancas/2026-12-03-M02-unidades-entrega-4.md) | mudança | feito | feito na mesma rodada (PD-M-2026-12-03-02) | — |

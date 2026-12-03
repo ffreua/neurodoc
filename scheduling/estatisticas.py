@@ -140,17 +140,22 @@ def _vazio():
     return {'atendidos': 0, 'agendados': 0, 'faltas': 0, 'sem_checkin': 0, 'cancelados': 0}
 
 
-def _por_tipo(tenant_id, primeiro, ultimo, physician_membership_id=None):
+def _por_tipo(tenant_id, primeiro, ultimo, physician_membership_id=None, unidade_id=None):
     """Contagem por tipo de atendimento e por médico, pela mesma `situacao`.
 
     Uma consulta para os horários e uma para o prontuário; a classificação é
-    feita em Python sobre poucas colunas, que é barato.
+    feita em Python sobre poucas colunas, que é barato. `unidade_id` recorta
+    os horários pelo lugar (Indicadores por unidade, 2026-12-03); sem ele,
+    a clínica inteira, como sempre — o prontuário não é recortado, porque só
+    serve para dizer quais desses horários foram atendidos.
     """
     consulta = Appointment.objects.filter(
         tenant_id=tenant_id, starts_at__date__gte=primeiro, starts_at__date__lte=ultimo,
     )
     if physician_membership_id:
         consulta = consulta.filter(physician_membership_id=physician_membership_id)
+    if unidade_id:
+        consulta = consulta.filter(unidade_id=unidade_id)
     ligados, do_dia = _com_prontuario(tenant_id, primeiro, ultimo, physician_membership_id)
     agora = timezone.now()
 

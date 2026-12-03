@@ -16,6 +16,7 @@ import logging
 from django.contrib import messages
 from django.conf import settings
 from django.core.mail import send_mail
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -768,7 +769,10 @@ class ClinicProfileView(OrgAdminView):
         context = {
             'tenant': self.membership.tenant,
             'profile': profile,
-            'form': ClinicProfileForm(instance=profile, tenant=self.membership.tenant),
+            'form': ClinicProfileForm(
+                instance=profile, tenant=self.membership.tenant,
+                principal=unidades.principal(self.tenant_id),
+            ),
             'portal_form': ClinicPortalForm(instance=profile),
             'portal_url': request.build_absolute_uri(
                 reverse('portal:identify', args=[self.membership.tenant.slug])
@@ -793,8 +797,20 @@ class ClinicProfileView(OrgAdminView):
         saved = form.save(commit=False)
         saved.tenant_id = self.tenant_id
         saved.updated_by = self.membership
-        saved.full_clean()
-        saved.save()
+        # O lugar vai à unidade principal, que é a fonte dele desde a
+        # Entrega 4 (`docs/specs/2026-12-02-unidades.md`, E4-2), pelo mesmo
+        # caminho da tela de Unidades — com a trilha dela. Numa transação
+        # só com o perfil: a unidade que recusa um valor não deixa o
+        # resto gravado pela metade.
+        try:
+            with transaction.atomic():
+                saved.full_clean()
+                saved.save()
+                unidades.editar(request.access_context, unidades.principal(self.tenant_id), form.lugar())
+        except ValidationError as exc:
+            for campo, erros in getattr(exc, 'message_dict', {None: exc.messages}).items():
+                form.add_error(campo if campo in form.fields else None, erros)
+            return render(request, 'tenancy/clinic.html', self._context(request, form=form))
 
         # O nome fantasia mora no `Tenant`, e não no perfil: ele é o nome
         # da organização, não um campo do cabeçalho do documento. Gravado

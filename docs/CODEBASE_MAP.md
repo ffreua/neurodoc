@@ -660,6 +660,39 @@ roteiros `check_tiss_{liberacao,versoes,guias,lotes}`; docs em `docs/tiss/`.
   - JSON sem sanitizar;
   - `suppress_small_cells` agrega contagens abaixo de 5.
 
+### tenancy — unidades da clínica (1.67–1.70 no NeuroDoc, 1.22.0–1.25.0 no ProntDoc)
+
+Plano e decisões em `docs/specs/2026-12-02-unidades.md` (revisão da DEC-16). A
+**unidade é lugar, não fronteira de acesso**: o paciente, o prontuário, o
+contrato e o financeiro são da clínica; a unidade diz onde se atende.
+
+- **`tenancy.models.Unidade`** — endereço, telefone, e-mail, CNPJ de filial
+  (mesma raiz) e CNES; uma `principal` por clínica pelo banco; arquivar em vez
+  de apagar. `AtuacaoNaUnidade` diz onde cada vínculo atua (nenhuma = todas),
+  sem restringir nada. Limite por plano (`plans.max_unidades`: 1, 1, 3,
+  ilimitado) com desvio por clínica (`Tenant.unidade_limit_override`).
+- **`tenancy/unidades.py` é a porta única**: `principal`, `carimbar` (a rede do
+  `save()`), `do_horario`/`do_documento` (o lugar que sai no papel e na
+  mensagem), `atual`/`definir_atual` (a unidade da sessão — só o que a pessoa
+  vê primeiro), `do_filtro` (o recorte das telas de números, sem tocar na
+  sessão), `nome_para_paciente` ("Clínica — Unidade" só com duas ou mais) e o
+  cadastro com trilha.
+- **Onde a unidade é coluna**: obrigatória em `Appointment`,
+  `AvailabilityRule`, `MedicalDocument`, `Receivable` e `agenda_exames.Recurso`
+  (desde a Entrega 4); anulável em `Encounter` (a migração do iClin usa
+  `bulk_create`), `RecurringBreak`, `ScheduleBlock` (férias não têm lugar),
+  `PacienteEmEspera` e `tiss.Prestador` (vazio = "qualquer"). Todas com chave
+  composta `(tenant_id, unidade_id)`.
+- **O lugar tem uma fonte só, a unidade.** A tela de Identidade grava o
+  endereço na principal (`ClinicProfileForm.lugar()` → `unidades.editar`); os
+  campos de lugar do `ClinicProfile` ficam no banco sem escrita até saírem.
+- **A trava de dois horários ao mesmo tempo continua por médico**, não por
+  unidade; a grade que cruza outra do mesmo médico é recusada em qualquer
+  unidade.
+- Roteiros: `check_unidade_unica_igual` (a clínica de uma unidade não vê
+  diferença), `check_unidades_fundacao`, `_cadastro`, `_agenda`, `_papel`,
+  `_relatorios` e `_endurecimento`.
+
 ### ops e scripts
 - **Deploy.** `scripts/deploy.sh` (flock em `.runtime/operation.lock`) → `ops/deploy.py`:
   - preflight estrito (`DEBUG=False`, release aprovada, redes, secrets, tmpfs de assinatura, hashes no `requirements.txt`);
@@ -808,6 +841,7 @@ sequenceDiagram
 | **Nova tela em `/app/`** | view herdando `CapabilityRequiredView` com `required_capability`, rota no `urls.py` do app (genéricas por último), template estendendo `base.html`, item no `partials/sidebar.html` com `nd_can` |
 | **Nova capacidade ou mudança de papel** | `tenancy/permissions.py`; rodar `check_matrix`, `check_roles`, `check_secretary` |
 | **Preço, limite ou plano** | `tenancy/plans.py`; obrigatórios `check_landing` e `check_planos` |
+| **Algo que depende de onde se atende** | `tenancy/unidades.py` (a porta), a coluna `unidade` do modelo (obrigatória ou não, ver a seção de unidades), `nd_unidades` no template; `check_unidade_unica_igual` e o `check_unidades_*` do assunto |
 | **Campo no prontuário** | `clinical/models.py` + migration expand-only, `forms.EncounterForm.Meta.fields` (autosave), template da aba, decidir se entra em `compute_content_hash`; `check_estruturado` / `check_texto_livre` |
 | **Item do exame neurológico** | `exams/data/neurologia.yaml` + `install_exam_template` (cria versão nova); `check_roteiro` |
 | **Novo modelo do sistema** | `modelos/padrao.py` (slug estável, imagem nunca em grupo de laboratório); `check_modelos` |

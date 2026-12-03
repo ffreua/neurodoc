@@ -21,13 +21,19 @@ def active_patients_count(tenant):
     ).count()
 
 
-def patients_seen(tenant, start, end, physician_membership=None):
+def _na_unidade(qs, unidade):
+    """Recorta atendimentos pela unidade deles; `None` é a clínica inteira."""
+    return qs if unidade is None else qs.filter(unidade=unidade)
+
+
+def patients_seen(tenant, start, end, physician_membership=None, unidade=None):
     """COUNT DISTINCT(patient_id) em encounters finalizados no período."""
     qs = Encounter.objects.filter(
         tenant=tenant, status=EncounterStatus.FINALIZED, occurred_at__date__gte=start, occurred_at__date__lte=end,
     )
     if physician_membership is not None:
         qs = qs.filter(physician_membership=physician_membership)
+    qs = _na_unidade(qs, unidade)
     return qs.values('patient_id').distinct().count()
 
 
@@ -40,25 +46,31 @@ def _first_finalized_date_per_patient(tenant, patient_ids=None):
     )
 
 
-def new_patients_count(tenant, start, end):
+def new_patients_count(tenant, start, end, unidade=None):
     """Primeira consulta finalizada no TENANT (não por médico) ocorrida no
     período -- a data de referência é a primeira data em qualquer médico.
+
+    Com `unidade`: novo **na clínica** e atendido nesta unidade no período.
+    O paciente é da clínica (decisão D2 das unidades), então quem já vinha à
+    unidade A não vira "novo" ao passar pela B.
     """
-    encounters_in_period = Encounter.objects.filter(
+    encounters_in_period = _na_unidade(Encounter.objects.filter(
         tenant=tenant, status=EncounterStatus.FINALIZED, occurred_at__date__gte=start, occurred_at__date__lte=end,
-    )
+    ), unidade)
     patient_ids = list(encounters_in_period.values_list('patient_id', flat=True).distinct())
     first_dates = _first_finalized_date_per_patient(tenant, patient_ids)
     return sum(1 for pid, first_at in first_dates.items() if start <= first_at.date() <= end)
 
 
-def returning_patients_count(tenant, start, end):
+def returning_patients_count(tenant, start, end, unidade=None):
     """Atendimentos cujo paciente já tinha consulta finalizada anterior no
-    escopo escolhido -- nunca inferido pelo tipo de agendamento.
+    escopo escolhido -- nunca inferido pelo tipo de agendamento. Com
+    `unidade`, os atendimentos dela; a consulta anterior vale em qualquer
+    unidade (o paciente é da clínica).
     """
-    encounters_in_period = Encounter.objects.filter(
+    encounters_in_period = _na_unidade(Encounter.objects.filter(
         tenant=tenant, status=EncounterStatus.FINALIZED, occurred_at__date__gte=start, occurred_at__date__lte=end,
-    )
+    ), unidade)
     # Uma consulta só, com `EXISTS` correlacionado (revisão de 2026-11-02,
     # W8). Antes era uma consulta por atendimento do período: o mês padrão
     # passava, e um ano inteiro com o histórico do iClin fazia milhares.
@@ -72,7 +84,7 @@ def returning_patients_count(tenant, start, end):
     return encounters_in_period.filter(Exists(anterior)).count()
 
 
-def no_show_rate(tenant, start, end, physician_membership=None):
+def no_show_rate(tenant, start, end, physician_membership=None, unidade=None):
     """faltas / (atendidos + faltas) das consultas com desfecho no período;
     canceladas e futuras ficam fora, e `n` volta sempre ao lado da taxa.
 
@@ -88,7 +100,9 @@ def no_show_rate(tenant, start, end, physician_membership=None):
 
     tenant_id = getattr(tenant, 'pk', tenant)
     medico_id = getattr(physician_membership, 'pk', physician_membership)
-    _tipos, totais, _medicos = _por_tipo(tenant_id, start, end, medico_id)
+    _tipos, totais, _medicos = _por_tipo(
+        tenant_id, start, end, medico_id, unidade_id=getattr(unidade, 'pk', unidade),
+    )
     completed = totais['atendidos']
     no_show = totais['faltas']
     n = completed + no_show

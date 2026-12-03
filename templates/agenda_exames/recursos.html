@@ -22,7 +22,7 @@
                 <tbody>
                     {% for r in recursos %}
                     <tr>
-                        <td class="ps-4"><a class="fw-semibold" href="{% url 'agenda_exames:recurso' r.id %}">{{ r.nome }}</a></td>
+                        <td class="ps-4"><a class="fw-semibold" href="{% url 'agenda_exames:recurso' r.id %}">{{ r.nome }}</a>{% if nd_unidades and r.unidade_id %}<span class="d-block fs-11 text-muted">{{ r.unidade.nome }}</span>{% endif %}</td>
                         <td class="fs-12">{{ r.get_tipo_display }}</td>
                         <td class="fs-12">{{ r.duracao_padrao }} min</td>
                         <td class="fs-12">{% for j in r.janelas.all %}{{ j.get_dia_semana_display|slice:":3" }} {{ j.inicio|time:"H:i" }}–{{ j.fim|time:"H:i" }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-warning">sem horário</span>{% endfor %}</td>

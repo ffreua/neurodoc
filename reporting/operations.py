@@ -68,12 +68,22 @@ def schedule_occupancy(tenant, physician_membership, start, end):
     }
 
 
-def payment_category_breakdown(tenant, start, end, unit='patient'):
+def _cobrancas(tenant, unidade=None):
+    """As cobranças visíveis, recortadas pela unidade delas (2026-12-03).
+
+    `None` é a clínica inteira. Ponto único, para os seis números de
+    dinheiro desta tela não poderem recortar de jeitos diferentes.
+    """
+    qs = visible_receivables(tenant)
+    return qs if unidade is None else qs.filter(unidade=unidade)
+
+
+def payment_category_breakdown(tenant, start, end, unit='patient', unidade=None):
     """`unit='patient'` (padrão) ou `unit='appointment'` -- nunca soma as
     duas visões sem indicar qual foi escolhida, e nunca duplica um
     paciente que tenha ambas as categorias na mesma janela.
     """
-    receivables = visible_receivables(tenant).filter(
+    receivables = _cobrancas(tenant, unidade).filter(
         competence_date__gte=start, competence_date__lte=end,
     ).exclude(status=ReceivableStatus.CANCELLED)
     result = {}
@@ -86,12 +96,12 @@ def payment_category_breakdown(tenant, start, end, unit='patient'):
     return result
 
 
-def revenue_by_competence(tenant, start, end):
+def revenue_by_competence(tenant, start, end, unidade=None):
     """Soma charged_amount (já líquido de desconto/acréscimo, aplicados em
     S09 diretamente sobre esse campo) das cobranças elegíveis pela
     competence_date -- recebimento em caixa é reportado separadamente.
     """
-    receivables = visible_receivables(tenant).filter(
+    receivables = _cobrancas(tenant, unidade).filter(
         competence_date__gte=start, competence_date__lte=end,
     ).exclude(status=ReceivableStatus.CANCELLED)
     total = quantize_brl(0)
@@ -100,7 +110,7 @@ def revenue_by_competence(tenant, start, end):
     return total
 
 
-def cash_received(tenant, start, end):
+def cash_received(tenant, start, end, unidade=None):
     """Soma Payment.amount menos estornos, pela data em que o dinheiro
     efetivamente chegou (paid_at) -- nunca pela competência da cobrança.
     """
@@ -111,6 +121,8 @@ def cash_received(tenant, start, end):
         paid_at__date__gte=start,
         paid_at__date__lte=end,
     )
+    if unidade is not None:
+        payments = payments.filter(receivable__unidade=unidade)
     total_paid = quantize_brl(0)
     for p in payments:
         total_paid += p.amount
@@ -120,20 +132,22 @@ def cash_received(tenant, start, end):
         receivable__doctor_share_paid_at__isnull=True,
         type='refund', payment__paid_at__date__gte=start, payment__paid_at__date__lte=end,
     )
+    if unidade is not None:
+        refunds = refunds.filter(receivable__unidade=unidade)
     total_refunded = quantize_brl(0)
     for a in refunds:
         total_refunded += a.amount
     return quantize_brl(total_paid - total_refunded)
 
 
-def outstanding_balance(tenant, as_of_date):
+def outstanding_balance(tenant, as_of_date, unidade=None):
     """Cobrado líquido menos recebido líquido, por vencimento até a data
     de corte -- um saldo negativo indica crédito e exige conciliação, não
     é tratado como dívida.
     """
     from finance.payments import balance
 
-    receivables = visible_receivables(tenant).filter(
+    receivables = _cobrancas(tenant, unidade).filter(
         due_date__lte=as_of_date,
     ).exclude(status=ReceivableStatus.CANCELLED)
     total = quantize_brl(0)
@@ -142,11 +156,11 @@ def outstanding_balance(tenant, as_of_date):
     return total
 
 
-def doctor_share_forecast(tenant, start, end):
+def doctor_share_forecast(tenant, start, end, unidade=None):
     """Soma do repasse previsto (snapshot congelado no momento da
     cobrança) -- nunca rotulado como repasse efetivamente pago.
     """
-    receivables = visible_receivables(tenant).filter(
+    receivables = _cobrancas(tenant, unidade).filter(
         competence_date__gte=start, competence_date__lte=end,
     ).exclude(status=ReceivableStatus.CANCELLED)
     total = quantize_brl(0)
@@ -157,7 +171,7 @@ def doctor_share_forecast(tenant, start, end):
     return total
 
 
-def atendidos_por_tipo(tenant, start, end):
+def atendidos_por_tipo(tenant, start, end, unidade=None):
     """Consultas atendidas no período, por tipo da agenda.
 
     Atendido é quem fez check-in, como nas estatísticas da agenda. O tipo é
@@ -169,12 +183,13 @@ def atendidos_por_tipo(tenant, start, end):
     from scheduling.estatisticas import ATENDIDOS
     from scheduling.models import AppointmentType
 
-    linhas = dict(
-        Appointment.objects.filter(
-            tenant=tenant, status__in=ATENDIDOS,
-            starts_at__date__gte=start, starts_at__date__lte=end,
-        ).values_list('type').annotate(n=Count('id'))
+    horarios = Appointment.objects.filter(
+        tenant=tenant, status__in=ATENDIDOS,
+        starts_at__date__gte=start, starts_at__date__lte=end,
     )
+    if unidade is not None:
+        horarios = horarios.filter(unidade=unidade)
+    linhas = dict(horarios.values_list('type').annotate(n=Count('id')))
     return {codigo: linhas.get(codigo, 0) for codigo, _rotulo in AppointmentType.choices}
 
 
@@ -183,7 +198,7 @@ def atendidos_por_tipo(tenant, start, end):
 _ORDEM_DAS_CONSULTAS = ('first_visit', 'follow_up', 'return_visit', 'other', 'procedure', '')
 
 
-def receita_por_tipo(tenant, start, end):
+def receita_por_tipo(tenant, start, end, unidade=None):
     """A receita por competência, discriminada: consultas por tipo e cada procedimento.
 
     Soma o mesmo conjunto de `revenue_by_competence` (cobranças visíveis e
@@ -204,7 +219,7 @@ def receita_por_tipo(tenant, start, end):
 
     rotulos = dict(AppointmentType.choices)
     cobrancas = list(
-        visible_receivables(tenant).filter(
+        _cobrancas(tenant, unidade).filter(
             competence_date__gte=start, competence_date__lte=end,
         ).exclude(status=ReceivableStatus.CANCELLED).select_related('appointment')
         .only('charge_kind', 'fee_snapshot', 'charged_amount', 'appointment__type')

@@ -131,8 +131,10 @@ class MedicalDocument(TenantModel):
     #: `tenancy.unidades`: a do atendimento, senão a principal. Sem ela, o
     #: rascunho redesenhado na emissão pegaria o endereço de onde a
     #: secretária está agora, e não o da consulta.
+    #: Obrigatória no banco desde a Entrega 4; `blank=True` porque quem a
+    #: preenche, quando o caminho não a diz, é o carimbo do `save()`.
     unidade = models.ForeignKey(
-        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+        'tenancy.Unidade', on_delete=models.PROTECT, blank=True, related_name='+',
     )
     document_number = models.CharField(max_length=64, blank=True)
     version = models.PositiveIntegerField(default=1)

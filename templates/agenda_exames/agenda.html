@@ -22,7 +22,7 @@
 <ul class="nav nav-tabs mb-3">
     {% for r in recursos %}
     <li class="nav-item"><a class="nav-link {% if r.id == recurso.id %}active{% endif %}"
-        href="?recurso={{ r.id }}&amp;dia={{ dia|date:'Y-m-d' }}{% if paciente %}&amp;paciente={{ paciente.id }}{% endif %}">{{ r.nome }}</a></li>
+        href="?recurso={{ r.id }}&amp;dia={{ dia|date:'Y-m-d' }}{% if paciente %}&amp;paciente={{ paciente.id }}{% endif %}">{{ r.nome }}{% if nd_unidades and r.unidade_id %} <span class="fs-11 text-muted">· {{ r.unidade.nome }}</span>{% endif %}</a></li>
     {% endfor %}
 </ul>
 

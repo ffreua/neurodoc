@@ -13,7 +13,7 @@ O que este roteiro tenta quebrar:
    atendimento e o recurso que nascem sem unidade ganham a certa — a do
    horário, a do atendimento, a do original na retificação —, e férias e
    bloqueio continuam do médico (nulos).
-4. **A principal que falta e o espelho**: clínica nova ganha a sua na primeira
+4. **A principal que falta e o fim do espelho**: clínica nova ganha a sua na primeira
    leitura, uma só; gravar a identidade copia o lugar para a principal, e
    gravar só o logotipo não copia nada.
 5. **Os leitores pela unidade**: com uma segunda unidade, o horário dela sai
@@ -108,16 +108,10 @@ try:
             if principais.count() != 1:
                 confere(False, f'{tenant.slug}: exatamente uma principal', principais.count())
                 continue
-            p = principais.get()
-            perfil = ClinicProfile.objects.filter(tenant=tenant).first()
-            esperado = (
-                (perfil.address_line, perfil.city, perfil.state, perfil.postal_code, perfil.phone, perfil.email)
-                if perfil else ('', '', '', '', '', '')
-            )
-            obtido = (p.address_line, p.city, p.state, p.postal_code, p.phone, p.email)
-            if obtido != esperado:
-                confere(False, f'{tenant.slug}: a principal com o lugar da identidade', (obtido, esperado))
-        confere(True, 'toda clínica com uma principal, com o lugar da identidade')
+        # Até a Entrega 4 o roteiro conferia também que a principal tinha o
+        # lugar do perfil. Com o fim da escrita dupla o perfil não é mais
+        # escrito, e a igualdade deixou de ser regra: a fonte é a unidade.
+        confere(True, 'toda clínica com uma principal')
 
         nulos = {
             'horário': Appointment.objects.filter(unidade__isnull=True).count(),
@@ -267,7 +261,7 @@ try:
         espera = PacienteEmEspera.objects.create(tenant=clinica_a, patient=paciente, posicao=999)
         confere(espera.unidade_id is None, 'a lista de espera continua "qualquer unidade"')
 
-        print('=== 4. A principal que falta e o espelho ===')
+        print('=== 4. A principal que falta e o fim do espelho ===')
         nova = Tenant.objects.create(
             legal_name='Clínica do Roteiro Ltda', cnpj='11222333000181', slug='roteiro-unidades',
         )
@@ -276,24 +270,27 @@ try:
         p2 = unidades.principal(nova.id)
         confere(p1.id == p2.id and Unidade.objects.filter(tenant=nova).count() == 1,
                 'a primeira leitura cria a principal, uma só')
+        # A principal criada depois do perfil copia o lugar dele uma vez
+        # (`garantir_principal`); depois, o perfil não copia mais nada (E4-2).
+        Unidade.objects.filter(id=p1.id).delete()
         perfil = ClinicProfile.objects.create(tenant=nova, address_line='Rua Nova, 1', city='Campinas',
                                               state='SP', phone='(19) 3000-0000')
-        p1.refresh_from_db()
+        p1 = unidades.principal(nova.id)
         confere((p1.address_line, p1.city, p1.phone) == ('Rua Nova, 1', 'Campinas', '(19) 3000-0000'),
-                'gravar a identidade copia o lugar para a principal')
-        Unidade.objects.filter(id=p1.id).update(phone='(19) 9999-9999')
-        perfil.logo_path = '/tmp/nao-existe.png'
-        perfil.save(update_fields=['logo_path'])
+                'a principal criada depois do perfil nasce com o lugar dele')
+        perfil.address_line, perfil.phone = 'Rua Velha, 2', '(19) 1111-1111'
+        perfil.save()
         p1.refresh_from_db()
-        confere(p1.phone == '(19) 9999-9999', 'gravar só o logotipo não copia o lugar')
+        confere((p1.address_line, p1.phone) == ('Rua Nova, 1', '(19) 3000-0000'),
+                'gravar o perfil não copia mais o lugar para a principal (fim da escrita dupla)')
         confere(recusa_no_banco(lambda: Unidade.objects.create(tenant=nova, nome='Corrida', principal=True)),
                 'corrida por uma segunda principal recusada pelo banco')
 
         print('=== 5. Os leitores pela unidade ===')
-        ClinicProfile.objects.update_or_create(tenant=clinica_a, defaults={
-            'address_line': 'Rua Cubatão, 86', 'address_district': 'Vila Mariana', 'city': 'São Paulo',
-            'state': 'SP', 'postal_code': '04013000', 'phone': '(11) 3287-3247',
-        })
+        Unidade.objects.filter(tenant=clinica_a, principal=True).update(
+            address_line='Rua Cubatão, 86', address_district='Vila Mariana', city='São Paulo',
+            state='SP', postal_code='04013000', phone='(11) 3287-3247',
+        )
         MessagingSettings.objects.filter(tenant=clinica_a).update(whatsapp_texto='')
         # Relidos do banco, como numa requisição nova: a unidade fica em cache
         # no objeto, e a identidade acabou de mudar.

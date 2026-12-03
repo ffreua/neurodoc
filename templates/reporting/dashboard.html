@@ -12,6 +12,12 @@
         <input type="date" class="form-control" name="start" value="{{ start|date:'Y-m-d' }}" aria-label="Data inicial">
         <span class="input-group-text bg-white">até</span>
         <input type="date" class="form-control" name="end" value="{{ end|date:'Y-m-d' }}" aria-label="Data final">
+        {% if filtro_unidades %}
+        <select class="form-select" name="unidade" aria-label="Unidade">
+            <option value="">Todas as unidades</option>
+            {% for u in filtro_unidades %}<option value="{{ u.id }}" {% if filtro_unidade and u.id == filtro_unidade.id %}selected{% endif %}>{{ u.nome }}{% if not u.ativa %} (arquivada){% endif %}</option>{% endfor %}
+        </select>
+        {% endif %}
         <button class="btn btn-light-primary" type="submit">Filtrar</button>
     </div>
 </form>
@@ -29,7 +35,11 @@
 {% block content %}
 <div class="alert alert-primary fade show d-flex align-items-center gap-2 fs-12" role="alert">
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+    {% if filtro_unidade %}
+    <span>Período de {{ start }} a {{ end }}, unidade <strong>{{ filtro_unidade.nome }}</strong>: dinheiro, atendimentos e faltas desta unidade. A carteira ativa e a idade são da clínica inteira — o paciente é da clínica, não do endereço.</span>
+    {% else %}
     <span>Período de {{ start }} a {{ end }} — todos os valores são desta clínica apenas.</span>
+    {% endif %}
 </div>
 
 {% include "reporting/_card_plano.html" %}

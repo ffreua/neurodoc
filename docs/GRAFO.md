@@ -189,6 +189,10 @@ Worker, streams e avisos não passam pelo `TenantMiddleware`. Cada um
   clínica** (2026-11-20). A auditoria externa chamou isso de BOLA; é
   decisão, não defeito. Não restrinja por médico sem nova decisão.
 - Recusa por capacidade é 404, não 403 — deliberado.
+- **A unidade é lugar, não fronteira de acesso** (2026-12-02, decisão D2 de
+  `docs/specs/2026-12-02-unidades.md`): ela não entra no `AccessContext` nem
+  em `capabilities_for`. A unidade da sessão (`unidades.atual`) é só o que a
+  pessoa vê primeiro; não restrinja por unidade sem nova decisão.
 
 ### 5.6 Lista de conferência ao codar
 
@@ -198,6 +202,9 @@ Worker, streams e avisos não passam pelo `TenantMiddleware`. Cada um
 - Trabalho em segundo plano que toca dado da clínica → relê `Membership`
   ativo, o estado da clínica e o plano, no molde de `build_ai_authorization`.
 - Template → `ctx.can(...)`, e esconde o link junto com a recusa.
+- Linha nova de horário, grade, documento, cobrança ou equipamento → a
+  `unidade` é obrigatória no banco; o `save()` a carimba, `bulk_create` não
+  (`tenancy/unidades.py::carimbar`).
 - Ação que muda estado → `record_audit_event`, sem texto clínico.
 - Rode `check_matrix`, `check_roles`, `check_isolation` e o roteiro do
   módulo; tela nova pede roteiro novo que tente furá-la.

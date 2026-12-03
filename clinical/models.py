@@ -81,9 +81,10 @@ class Encounter(TenantModel):
     )
     #: Onde o atendimento aconteceu (`docs/specs/2026-12-02-unidades.md`):
     #: a do horário, quando há um; senão a principal. É o que dá endereço ao
-    #: papel do atendimento sem horário (o encaixe fora da agenda). Anulável
-    #: até a Entrega 4 — a migração do iClin grava por `bulk_create`, que não
-    #: passa pelo `save()`.
+    #: papel do atendimento sem horário (o encaixe fora da agenda). Continua
+    #: anulável depois da Entrega 4, de propósito: a migração do iClin grava
+    #: por `bulk_create`, que não passa pelo `save()`, e o papel do atendimento
+    #: sem unidade cai no horário e depois na principal (`unidades.do_documento`).
     unidade = models.ForeignKey(
         'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
     )

@@ -183,7 +183,11 @@ try:
         perfil = medico.user.physician_profile
         perfil.professional_name = 'DR. ROTEIRO <b'
         perfil.save(update_fields=['professional_name'])
-        clinica, _ = ClinicProfile.objects.get_or_create(tenant=tenant)
+        # O perfil acende o bloco da clínica no timbre; o endereço é o da
+        # unidade principal desde a Entrega 4.
+        ClinicProfile.objects.get_or_create(tenant=tenant)
+        from tenancy.unidades import principal as _principal
+        clinica = _principal(tenant.id)
         clinica.address_line = 'Rua <img src="http://169.254.169.254/x"/> 1'
         clinica.save(update_fields=['address_line'])
         pac = Patient.objects.create(tenant=tenant, full_name='PACIENTE ROTEIRO GRUPO UM',

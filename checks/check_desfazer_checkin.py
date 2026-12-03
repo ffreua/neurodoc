@@ -136,7 +136,9 @@ try:
             FeeSchedule.objects.create(
                 tenant=tenant, physician=medico, payment_category=PaymentCategory.PRIVATE,
                 appointment_type=tipo, gross_amount=Decimal(valor), doctor_share_amount=Decimal('100.00'),
-                effective_from=hoje, effective_to=hoje,
+                # Até amanhã: os horários nascem minutos depois de agora, e perto
+                # da meia-noite de Brasília já caem no dia seguinte.
+                effective_from=hoje, effective_to=hoje + datetime.timedelta(days=1),
             )
 
         print('\n1. O caminho feliz: o check-in some e o horário volta a se mexer')
@@ -292,11 +294,15 @@ try:
                          (r.status_code, ch2.status), (404, AppointmentStatus.CHECKED_IN))
 
         balcao = chegou(paciente('ROTEIRO BALCAO'))
-        pagina = sec.get(reverse('scheduling:desk') + f'?date={hoje:%Y-%m-%d}').content.decode()
+        # O dia do próprio horário, e não `hoje`: ele nasce minutos depois de
+        # agora, e às 23h59 de Brasília já é amanhã (o roteiro reprovou assim
+        # em 2026-12-02, sem nada mudar no balcão).
+        dia_do_balcao = timezone.localtime(balcao.starts_at).date()
+        pagina = sec.get(reverse('scheduling:desk') + f'?date={dia_do_balcao:%Y-%m-%d}').content.decode()
         conferir('o balcão oferece desfazer, com a pergunta',
                  reverse('scheduling:action', args=[balcao.id, 'desfazer-check-in']) in pagina
                  and 'Desfazer o check-in de' in pagina, True)
-        semana = sec.get(reverse('scheduling:week') + f'?physician={medico.id}&date={hoje:%Y-%m-%d}').content.decode()
+        semana = sec.get(reverse('scheduling:week') + f'?physician={medico.id}&date={dia_do_balcao:%Y-%m-%d}').content.decode()
         conferir('o modal tem o formulário escondido, com a pergunta',
                  'id="slot-undo-checkin-form" hidden' in semana and 'Desfazer o check-in deste horário?' in semana,
                  True)

@@ -57,28 +57,6 @@ def garantir_principal(tenant_id):
         return Unidade.objects.get(tenant_id=tenant_id, principal=True)
 
 
-def espelhar_perfil(perfil):
-    """Copia o lugar do perfil da clínica para a unidade principal.
-
-    É a escrita dupla da Entrega 1: a tela de identidade grava o perfil, o
-    papel lê a unidade, e as duas não podem divergir. Só grava quando algo
-    mudou.
-    """
-    from .models import CAMPOS_DO_LUGAR
-
-    unidade = principal(perfil.tenant_id)
-    mudou = [
-        campo for campo in CAMPOS_DO_LUGAR
-        if (getattr(unidade, campo) or '') != (getattr(perfil, campo) or '')
-    ]
-    if not mudou:
-        return unidade
-    for campo in mudou:
-        setattr(unidade, campo, getattr(perfil, campo) or '')
-    unidade.save(update_fields=[*mudou, 'updated_at'])
-    return unidade
-
-
 def ativas(tenant_id):
     from .models import Unidade
 
@@ -96,9 +74,10 @@ def carimbar(instancia, kwargs, unidade_id=None):
     O caminho explícito é o certo — quem marca o horário sabe a unidade da
     célula —, e este é a rede, como o nome do paciente normalizado no
     `save()`: quem criar a linha por um caminho novo não precisa lembrar.
-    `bulk_create` não passa por `save()`, e por isso a coluna só fica
-    obrigatória na Entrega 4, depois de a contagem de nulos zerar nas duas
-    instalações.
+    Desde a Entrega 4 a coluna é obrigatória no banco nas tabelas em que
+    o lugar sempre existe; `bulk_create` não passa por aqui, e por isso
+    quem o usa (a migração do iClin, em `Encounter`) grava numa coluna
+    que continua anulável.
     """
     if instancia.unidade_id is not None:
         return
@@ -242,6 +221,28 @@ def definir_atual(request, unidade_id):
     return unidade
 
 
+def do_filtro(request, parametro='unidade'):
+    """A unidade pedida na URL por uma tela de números, e as opções do seletor.
+
+    Devolve `(unidade, opcoes)`. `unidade` é `None` para "todas" — o padrão,
+    que dá os números da clínica inteira, como antes das unidades. `opcoes`
+    vem vazia com uma unidade só, e a tela não desenha seletor nenhum
+    (`docs/specs/2026-12-02-unidades.md`, E3-1).
+
+    Ao contrário de `atual`, **não toca na sessão** (E3-2): olhar o financeiro
+    de uma unidade não muda o lugar em que a pessoa está marcando. A
+    arquivada entra (E3-4): as cobranças dela continuam sendo história. Um id
+    forjado, de outra clínica ou ilegível vira "todas", nunca erro.
+    """
+    tenant_id = request.access_context.tenant_id
+    opcoes = ordenadas(tenant_id, incluir_arquivadas=True)
+    if len(opcoes) < 2:
+        return None, []
+    pedido = (request.GET.get(parametro) or '').strip()
+    escolhida = next((u for u in opcoes if str(u.id) == pedido), None)
+    return escolhida, opcoes
+
+
 def nome_para_paciente(tenant, unidade=None, limite=None):
     """O nome que o paciente lê: "Clínica — Unidade" com duas ou mais (D6).
 
@@ -265,26 +266,6 @@ def _trilha(context, acao, unidade, **dados):
         object_type='unidade', object_id=unidade.id, outcome='success',
         integrity_metadata=dados or None,
     )
-
-
-def _espelhar_no_perfil(unidade):
-    """A principal editada pela tela de Unidades volta ao perfil da clínica.
-
-    O outro sentido da escrita dupla: enquanto o perfil guardar o endereço
-    (até a Entrega 4), ele é o que o código anterior imprimiria num rollback
-    — e tem de ser o da principal.
-    """
-    from .models import CAMPOS_DO_LUGAR, ClinicProfile
-
-    perfil, _ = ClinicProfile.objects.get_or_create(tenant_id=unidade.tenant_id)
-    mudou = [c for c in CAMPOS_DO_LUGAR if (getattr(perfil, c) or '') != (getattr(unidade, c) or '')]
-    if not mudou:
-        return
-    for campo in mudou:
-        setattr(perfil, campo, getattr(unidade, campo) or '')
-    # `update_fields` com campos do lugar faz o `save()` do perfil copiar de
-    # volta para a principal — que já está igual, e por isso não grava nada.
-    perfil.save(update_fields=[*mudou, 'updated_at'])
 
 
 @transaction.atomic
@@ -311,8 +292,6 @@ def editar(context, unidade, dados):
         return unidade
     unidade.full_clean()
     unidade.save()
-    if unidade.principal:
-        _espelhar_no_perfil(unidade)
     _trilha(context, 'tenancy.unidade_alterada', unidade, campos=sorted(mudou))
     return unidade
 
@@ -330,7 +309,6 @@ def tornar_principal(context, unidade):
     anterior.save(update_fields=['principal', 'updated_at'])
     unidade.principal = True
     unidade.save(update_fields=['principal', 'updated_at'])
-    _espelhar_no_perfil(unidade)
     _trilha(context, 'tenancy.unidade_principal_trocada', unidade, anterior=str(anterior.id))
     return unidade
 

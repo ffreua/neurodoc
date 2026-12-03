@@ -162,10 +162,10 @@ try:
         resposta = cliente.post(reverse('tenancy:unidade-acao', args=[moema.id, 'principal']))
         moema.refresh_from_db()
         principal.refresh_from_db()
-        perfil = ClinicProfile.objects.get(tenant=clinica_a)
         confere(moema.principal and not principal.principal, 'Moema passa a ser a principal')
-        confere(perfil.address_line == 'Av. Ibirapuera, 2000' and perfil.phone == '(11) 5555-0000',
-                'a identidade da clínica passa a ter o endereço da nova principal')
+        identidade = cliente.get(reverse('tenancy:clinic')).content.decode()
+        confere('Av. Ibirapuera, 2000' in identidade and '(11) 5555-0000' in identidade,
+                'a tela de Identidade passa a mostrar o endereço da nova principal')
         resposta = cliente.post(reverse('tenancy:unidade-acao', args=[moema.id, 'arquivar']), follow=True)
         confere('principal não se arquiva' in resposta.content.decode() and Unidade.objects.get(id=moema.id).ativa,
                 'a principal não se arquiva, e a tela diz por quê')
@@ -178,10 +178,10 @@ try:
         cliente.post(reverse('tenancy:unidade-acao', args=[principal.id, 'principal']))
         resposta = cliente.post(reverse('tenancy:unidade-editar', args=[principal.id]),
                                 dict(DADOS, nome=principal.nome, address_line='Rua Nova, 10', phone='(11) 4000-0000'))
-        perfil.refresh_from_db()
-        confere(resposta.status_code == 302 and perfil.address_line == 'Rua Nova, 10'
-                and perfil.phone == '(11) 4000-0000',
-                'editar a principal pela tela muda a identidade da clínica')
+        identidade = cliente.get(reverse('tenancy:clinic')).content.decode()
+        confere(resposta.status_code == 302 and 'Rua Nova, 10' in identidade
+                and '(11) 4000-0000' in identidade,
+                'editar a principal pela tela de Unidades aparece na tela de Identidade')
         outra = Unidade.objects.filter(tenant=clinica_b).first()
         confere(cliente.get(reverse('tenancy:unidade-editar', args=[outra.id])).status_code == 404,
                 'a unidade de outra clínica em 404')

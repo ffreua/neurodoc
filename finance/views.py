@@ -14,6 +14,7 @@ from tenancy.selectors import scope_to_tenant
 from .adjustments import apply_adjustment
 from .exports import (
     CASH_COLUMNS,
+    COLUNA_UNIDADE,
     COMPETENCE_COLUMNS,
     caixa_rows,
     competence_rows,
@@ -77,13 +78,20 @@ class FinanceOverviewView(TenantScopedView):
     """
 
     def get(self, request):
+        from tenancy import unidades
+
         start, end = _parse_period(request)
         tenant = _tenant(request.access_context.tenant_id)
-        receivables = competence_view(tenant, start, end)
-        movimentos = caixa(tenant, start, end)
+        # A unidade é filtro da tela, e o padrão é a clínica inteira
+        # (`docs/specs/2026-12-02-unidades.md`, E3-2): não muda a unidade em
+        # que a pessoa está marcando, e não restringe quem vê (E3-3).
+        unidade, opcoes = unidades.do_filtro(request)
+        receivables = competence_view(tenant, start, end, unidade)
+        movimentos = caixa(tenant, start, end, unidade)
         return render(request, 'finance/overview.html', {
             'start': start, 'end': end, 'receivables': receivables, 'movimentos': movimentos,
             'can_manage_history': can_manage_financial_history(request.access_context),
+            'filtro_unidade': unidade, 'filtro_unidades': opcoes,
         })
 
 
@@ -98,8 +106,12 @@ class ReceivableDetailView(TenantScopedView):
         receivable = get_object_or_404(
             scope_to_tenant(Receivable.objects.all(), request.access_context), id=receivable_id,
         )
+        from tenancy import unidades
+
+        varias = len(unidades.ordenadas(request.access_context.tenant_id, incluir_arquivadas=True)) > 1
         return render(request, 'finance/receivable_detail.html', {
             'receivable': receivable, 'balance': balance(receivable), 'net_received': net_received(receivable),
+            'unidade_da_cobranca': receivable.unidade if varias and receivable.unidade_id else None,
             'can_manage_history': can_manage_financial_history(request.access_context),
             'nd_metodos': METODOS, 'nd_max_outro': MAX_OUTRO,
             'nd_pagamento_linhas': [''] + [f'p{i}' for i in range(1, PAGAMENTO_LINHAS)],
@@ -144,14 +156,18 @@ class _CSVExportView(TenantScopedView):
     filename_prefix = None
     columns = None
 
-    def rows(self, tenant, start, end):
+    def rows(self, tenant, start, end, unidade=None):
         raise NotImplementedError
 
     def get(self, request):
+        from tenancy import unidades
+
         start, end = _parse_period(request)
         tenant = _tenant(request.access_context.tenant_id)
+        unidade, opcoes = unidades.do_filtro(request)
+        colunas = tuple(self.columns) + ((COLUNA_UNIDADE,) if opcoes else ())
         response = HttpResponse(
-            render_excel_csv(self.rows(tenant, start, end), self.columns),
+            render_excel_csv(self.rows(tenant, start, end, unidade), colunas),
             content_type='text/csv; charset=utf-8',
         )
         filename = f'{self.filename_prefix}-{start.isoformat()}-a-{end.isoformat()}.csv'
@@ -165,16 +181,16 @@ class CompetenceExportView(_CSVExportView):
     filename_prefix = 'competencia'
     columns = COMPETENCE_COLUMNS
 
-    def rows(self, tenant, start, end):
-        return competence_rows(competence_view(tenant, start, end))
+    def rows(self, tenant, start, end, unidade=None):
+        return competence_rows(competence_view(tenant, start, end, unidade))
 
 
 class CashExportView(_CSVExportView):
     filename_prefix = 'caixa'
     columns = CASH_COLUMNS
 
-    def rows(self, tenant, start, end):
-        return caixa_rows(caixa(tenant, start, end))
+    def rows(self, tenant, start, end, unidade=None):
+        return caixa_rows(caixa(tenant, start, end, unidade))
 
 
 class MarkDoctorSharePaidView(FinancialHistoryManagerView):

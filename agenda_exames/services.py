@@ -400,7 +400,7 @@ def criar_bloqueio(context, user, recurso, inicio, fim, motivo):
 
 
 def recursos_da_clinica(tenant_id, incluir_inativos=False):
-    qs = Recurso.objects.filter(tenant_id=tenant_id).prefetch_related('janelas').order_by('nome')
+    qs = Recurso.objects.filter(tenant_id=tenant_id).select_related('unidade').prefetch_related('janelas').order_by('nome')
     return qs if incluir_inativos else qs.filter(ativo=True)
 
 

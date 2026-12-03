@@ -46,7 +46,11 @@ if consulta is None:
     print('FALTA DADO: nenhum agendamento no banco; o roteiro nao pode afirmar nada')
     raise SystemExit(1)
 
-perfil = ClinicProfile.objects.filter(tenant_id=consulta.tenant_id).first()
+# O lugar é o da unidade do horário (desde a Entrega 4 o perfil da clínica
+# não guarda mais o endereço); mesmos nomes de campo.
+from tenancy.unidades import do_horario
+
+perfil = do_horario(consulta)
 guardado = None
 if perfil is not None:
     guardado = (perfil.address_line, perfil.address_district, perfil.city,

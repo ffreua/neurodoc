@@ -266,7 +266,10 @@ try:
                  and 'R$ 3800,00' in html and '40103650' in html)
         conferir('a taxa de falta com o número (10 atendidos e 1 falta até aqui)',
                  '1 falta(s) em 11 consulta(s)' in html and '9,1%' in html and 'sem check-in=0' in html)
-        conferir('nada da outra clínica', '777' not in html)
+        # O valor em reais da outra clínica, e não o número solto: a página traz
+        # identificadores aleatórios (o nonce da CSP muda a cada resposta), e um
+        # "777" dentro deles reprovava o roteiro por acaso (2026-12-03).
+        conferir('nada da outra clínica', '777,00' not in html and '777.00' not in html)
 
         print('=== 5. a naturalidade no Dashboard ===')
         for i in range(6):

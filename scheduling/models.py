@@ -85,12 +85,14 @@ class AvailabilityRule(TenantModel):
     buffer_minutes = models.PositiveSmallIntegerField(default=0)
     appointment_type = models.CharField(max_length=40, choices=AppointmentType.choices, default=AppointmentType.OTHER)
     #: Onde o médico atende neste dia e horário
-    #: (`docs/specs/2026-12-02-unidades.md`). Anulável até a Entrega 4 —
+    #: (`docs/specs/2026-12-02-unidades.md`). Nasceu anulável na Entrega 1 —
     #: coluna obrigatória na mesma versão que a cria quebraria a réplica
-    #: antiga do `app` durante o deploy —, e preenchida pelo `save()`
-    #: (`tenancy.unidades.carimbar`) enquanto isso.
+    #: antiga do `app` durante o deploy — e ficou obrigatória na Entrega 4,
+    #: depois de uma versão inteira no ar com todo escritor gravando-a.
+    #: `blank=True` porque o carimbo do `save()` a preenche
+    #: (`tenancy.unidades.carimbar`) quando o caminho não a diz.
     unidade = models.ForeignKey(
-        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+        'tenancy.Unidade', on_delete=models.PROTECT, blank=True, related_name='+',
     )
 
     def clean(self):
@@ -362,8 +364,10 @@ class Appointment(TenantModel):
     #: endereço do aviso, da declaração e do papel. A trava contra dois
     #: horários ao mesmo tempo continua **por médico**, e não por unidade —
     #: ele não está em dois lugares no mesmo minuto (UN-03).
+    #: Obrigatória no banco desde a Entrega 4; `blank=True` porque quem a
+    #: preenche, quando o caminho não a diz, é o carimbo do `save()`.
     unidade = models.ForeignKey(
-        'tenancy.Unidade', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+        'tenancy.Unidade', on_delete=models.PROTECT, blank=True, related_name='+',
     )
 
     class Meta(TenantModel.Meta):

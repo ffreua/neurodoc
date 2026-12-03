@@ -44,6 +44,19 @@ def artigo(produto):
          'a declaração de comparecimento, com o da unidade do horário. Os avisos ao paciente '
          'dizem "Clínica — Unidade" e trazem o endereço e o telefone de onde ele vai ser '
          'atendido. O que já foi emitido não muda.'),
+        ('**Financeiro e relatórios por unidade.** No **Financeiro**, nos **Indicadores** e no '
+         '**Dashboard**, escolha a unidade ao lado do período: a competência, o caixa, as '
+         'planilhas, a receita, os atendimentos e as faltas mostram só o que aconteceu nela. '
+         'Sem escolher, os números são da clínica inteira, como sempre. Ver uma unidade aqui '
+         'não troca a unidade em que você está marcando, e quem via o financeiro continua vendo '
+         'o de todas. A carteira ativa e a idade são do paciente, que é da clínica; o mailing '
+         'também. As planilhas ganham a coluna **Unidade** no fim.'),
+        ('**Convênio (TISS) e agenda de exames.** No cadastro do **prestador**, diga de qual '
+         'unidade é aquele CNES (em branco, ele serve a qualquer uma): a guia de um horário usa o '
+         'credenciamento do prestador da unidade do horário, e nunca o de outra unidade sozinho '
+         '— nesse caso a guia pede para você escolher. No cadastro de cada **equipamento** da '
+         'agenda de exames, diga em que unidade ele está: o lembrete e a guia do exame saem '
+         'com o lugar dele.'),
         ('**Arquivar.** Unidade que deixou de ser usada se arquiva, não se apaga: o que '
          'aconteceu nela continua com o endereço dela. Antes, remarque os horários futuros e '
          'encerre a grade dela — a tela diz o que falta. A principal não se arquiva: torne '

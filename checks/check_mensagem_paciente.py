@@ -56,9 +56,12 @@ agendamento = (
     .first()
 )
 assert agendamento is not None, 'a semeadura precisa de ao menos um agendamento'
-from tenancy.models import ClinicProfile
+from tenancy.unidades import do_horario
 
-perfil = ClinicProfile.objects.filter(tenant_id=agendamento.tenant_id).first()
+# O lugar que a mensagem lê é o da unidade do horário (desde a Entrega 4 o
+# perfil da clínica não guarda mais o endereço). Mesmos nomes de campo, e por
+# isso o resto do roteiro continua chamando-a de perfil.
+perfil = do_horario(agendamento)
 telefone_antes = getattr(perfil, 'phone', None)
 endereco_antes = {
     campo: getattr(perfil, campo, '')

@@ -88,16 +88,22 @@ class DashboardView(HomeRedirectMixin, TenantScopedView):
     """
 
     def get(self, request):
+        from tenancy import unidades
+
         start, end = _parse_period(request)
         tenant = Tenant.objects.get(id=request.access_context.tenant_id)
+        # A unidade recorta o que acontece num lugar — dinheiro, atendimentos,
+        # faltas; carteira ativa e idade são do paciente, e o paciente é da
+        # clínica (`docs/specs/2026-12-02-unidades.md`, E3-5).
+        unidade, opcoes = unidades.do_filtro(request)
 
-        atendidos_tipo = operations.atendidos_por_tipo(tenant, start, end)
+        atendidos_tipo = operations.atendidos_por_tipo(tenant, start, end, unidade=unidade)
         total_atendidos_tipo = sum(atendidos_tipo.values())
         indicators = {
             'active_patients': patients.active_patients_count(tenant),
-            'patients_seen': patients.patients_seen(tenant, start, end),
-            'new_patients': patients.new_patients_count(tenant, start, end),
-            'returning_patients': patients.returning_patients_count(tenant, start, end),
+            'patients_seen': patients.patients_seen(tenant, start, end, unidade=unidade),
+            'new_patients': patients.new_patients_count(tenant, start, end, unidade=unidade),
+            'returning_patients': patients.returning_patients_count(tenant, start, end, unidade=unidade),
             'atendidos_por_tipo': atendidos_tipo,
             # A fatia de cada subtipo sobre o total atendido, para a tela dizer
             # "seguimento: 27 (44%)". Arredondada ao inteiro; soma ~100.
@@ -105,17 +111,18 @@ class DashboardView(HomeRedirectMixin, TenantScopedView):
                 k: (round(100 * v / total_atendidos_tipo) if total_atendidos_tipo else 0)
                 for k, v in atendidos_tipo.items()
             },
-            'receita_por_tipo': operations.receita_por_tipo(tenant, start, end),
-            'no_show': patients.no_show_rate(tenant, start, end),
+            'receita_por_tipo': operations.receita_por_tipo(tenant, start, end, unidade=unidade),
+            'no_show': patients.no_show_rate(tenant, start, end, unidade=unidade),
             'age': patients.age_distribution(tenant, end),
-            'revenue_by_competence': operations.revenue_by_competence(tenant, start, end),
-            'cash_received': operations.cash_received(tenant, start, end),
-            'outstanding_balance': operations.outstanding_balance(tenant, end),
-            'doctor_share_forecast': operations.doctor_share_forecast(tenant, start, end),
-            'payment_category': operations.payment_category_breakdown(tenant, start, end),
+            'revenue_by_competence': operations.revenue_by_competence(tenant, start, end, unidade=unidade),
+            'cash_received': operations.cash_received(tenant, start, end, unidade=unidade),
+            'outstanding_balance': operations.outstanding_balance(tenant, end, unidade=unidade),
+            'doctor_share_forecast': operations.doctor_share_forecast(tenant, start, end, unidade=unidade),
+            'payment_category': operations.payment_category_breakdown(tenant, start, end, unidade=unidade),
         }
         return render(request, 'reporting/dashboard.html', {
             'start': start, 'end': end, 'indicators': indicators,
+            'filtro_unidade': unidade, 'filtro_unidades': opcoes,
             # O consumo do plano vem de `tenancy.limits`, e não recontado
             # aqui: `LimitStatus` já sabe o que é "perto do fim" (80 %) e o
             # que é "sem vaga", e é a mesma fonte que bloqueia o cadastro
@@ -262,6 +269,9 @@ class PainelView(TenantScopedView):
                 integrity_metadata={
                     'secao': secao, 'medico': escopo.medico_id,
                     'inicio': escopo.inicio.isoformat(), 'fim': escopo.fim.isoformat(),
+                    # A unidade só quando escolhida: com uma unidade, a trilha
+                    # sai igual à de antes das unidades.
+                    **({'unidade': escopo.unidade_id} if escopo.unidade_id else {}),
                 },
             )
             resposta = HttpResponse(
@@ -284,6 +294,8 @@ class PainelView(TenantScopedView):
 
         tenant = Tenant.objects.get(id=escopo.tenant_id)
         filtro = {'medico': escopo.medico_id} if escopo.ve_clinica_inteira and escopo.medico_id else {}
+        if escopo.unidade_id:
+            filtro['unidade'] = escopo.unidade_id
         if escopo.periodo == 'personalizado':
             filtro.update(inicio=escopo.inicio.isoformat(), fim=escopo.fim.isoformat())
         else:

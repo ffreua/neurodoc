@@ -115,10 +115,17 @@ def identidade(preenchida):
             address_line='', address_district='', city='', state='',
             postal_code='', phone='', email='', website='',
         )
+    # Como a tela de Identidade grava desde a Entrega 4: o site no perfil, o
+    # lugar na unidade principal (a tela em si é de `check_g3` e de
+    # `check_unidades_endurecimento`).
     perfil, _ = ClinicProfile.objects.get_or_create(tenant=tenant)
-    for campo, valor in valores.items():
-        setattr(perfil, campo, valor)
+    perfil.website = valores.pop('website')
     perfil.save()
+    from tenancy.unidades import principal as _principal
+    lugar = _principal(tenant.id)
+    for campo, valor in valores.items():
+        setattr(lugar, campo, valor)
+    lugar.save()
 
 
 def texto_do_pdf(documento):

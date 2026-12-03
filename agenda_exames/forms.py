@@ -18,8 +18,9 @@ class RecursoForm(forms.ModelForm):
     class Meta:
         model = Recurso
         fields = ['nome', 'tipo', 'duracao_padrao', 'intervalo', 'codigo_tuss', 'descricao_tuss',
-                  'executante_padrao', 'ativo']
-        labels = {'nome': 'Nome da agenda', 'tipo': 'Tipo de exame', 'executante_padrao': 'Quem costuma executar'}
+                  'executante_padrao', 'unidade', 'ativo']
+        labels = {'nome': 'Nome da agenda', 'tipo': 'Tipo de exame', 'executante_padrao': 'Quem costuma executar',
+                  'unidade': 'Unidade onde fica o equipamento'}
         help_texts = {
             'duracao_padrao': 'A polissonografia costuma ter 600 minutos (10 horas).',
             'codigo_tuss': 'O procedimento que a reserva sugere e que vai na guia.',
@@ -30,6 +31,25 @@ class RecursoForm(forms.ModelForm):
         self.fields['executante_padrao'].queryset = _profissionais(tenant_id)
         self.fields['executante_padrao'].required = False
         self.fields['duracao_padrao'].max_value = DURACAO_MAXIMA_MINUTOS
+        # A unidade só aparece com duas ou mais (`docs/specs/2026-12-02-unidades.md`,
+        # E3-1); com uma, o equipamento fica na principal, como o `save()` já
+        # carimba. Da lista só as unidades desta clínica — e a arquivada que ele
+        # já tinha, para editar outro campo sem ser obrigado a mudá-lo de lugar.
+        from tenancy import unidades
+
+        lista = unidades.ordenadas(tenant_id)
+        if len(lista) < 2:
+            self.fields.pop('unidade')
+        else:
+            ids = [u.id for u in lista]
+            if self.instance.unidade_id and self.instance.unidade_id not in ids:
+                ids.append(self.instance.unidade_id)
+            campo = self.fields['unidade']
+            campo.queryset = campo.queryset.model.objects.filter(tenant_id=tenant_id, id__in=ids)
+            campo.required = True
+            campo.empty_label = None
+            if not self.instance.unidade_id:
+                campo.initial = lista[0].id
         for f in self.fields.values():
             f.widget.attrs.setdefault('class', 'form-check-input' if isinstance(f.widget, forms.CheckboxInput)
                                       else 'form-select' if isinstance(f.widget, forms.Select) else 'form-control')

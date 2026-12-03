@@ -501,7 +501,23 @@ carimbá-la na publicação.
 #: os planos" (`content.GESTAO`) vem antes dos diferenciais, e cada cartão
 #: abre com a agenda de pacientes e lista só o que o plano acrescenta.
 
-VERSION = '1.68'
+#: A **1.69** (2026-12-03, junto com o ProntDoc 1.24.0): **financeiro, relatórios e TISS
+#: por unidade** (Entrega 3 das unidades). O Financeiro, os Indicadores e o Dashboard
+#: escolhem a unidade ao lado do período (`tenancy.unidades.do_filtro`: filtro da tela,
+#: padrão a clínica inteira, sem tocar na sessão); as planilhas ganham "Unidade" no fim;
+#: a carteira ativa, a idade e o mailing continuam da clínica; o acervo diz a unidade;
+#: `tiss.guias._credenciamento_para` prefere o prestador da unidade da guia e nunca
+#: escolhe sozinho o de outra; o equipamento da agenda de exames tem unidade. Sem
+#: migração; com uma unidade, nada muda.
+
+#: A **1.70** (2026-12-03, junto com a 1.69 e o ProntDoc 1.25.0): **unidades, Entrega 4 —
+#: endurecimento**. A unidade é obrigatória no banco em `Appointment`,
+#: `AvailabilityRule`, `MedicalDocument`, `Receivable` e `Recurso` (migração que
+#: preenche antes de exigir); fim da escrita dupla — a Identidade grava o lugar na
+#: principal (`ClinicProfileForm.lugar()` → `unidades.editar`) e o `ClinicProfile`
+#: deixa de ser escrito nele. Voltar à 1.69 funciona; a antes da 1.67, não.
+
+VERSION = '1.70'
 
 #: Nome do marco, quando houver. Aparece ao lado da versão nas telas de
 #: instalação; vazio não mostra nada, e é o padrão — inventar um apelido

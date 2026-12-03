@@ -406,13 +406,19 @@ try:
             resultado[i] = ex.reservar(ctx, secretaria.user, recurso_c, pacientes[i], em(segunda, 8)).id
         except ex.ReservaRecusada:
             resultado[i] = None
+        except Exception as exc:  # noqa: BLE001
+            # Uma rodada em 2026-12-03 reprovou aqui uma vez em ~80 e não se repetiu: a linha
+            # perdedora morreu com outra exceção e o roteiro só dizia que faltava a recusa.
+            # Guardar o tipo faz a próxima falha dizer o que foi, em vez de sumir.
+            resultado[i] = f'escapou {type(exc).__name__}: {exc}'[:200]
         finally:
             connection.close()
 
     linhas = [threading.Thread(target=marcar, args=(i,)) for i in range(2)]
     [t.start() for t in linhas]
     [t.join() for t in linhas]
-    conferir('uma marca, a outra recebe a recusa', sorted(v is None for v in resultado.values()) == [False, True], resultado)
+    conferir('uma marca, a outra recebe a recusa', sorted(v is None for v in resultado.values()) == [False, True]
+            and not any(isinstance(v, str) for v in resultado.values()), resultado)
     conferir('um exame só no horário', Reserva.objects.filter(recurso=recurso_c).count() == 1)
 finally:
     if recurso_c is not None:

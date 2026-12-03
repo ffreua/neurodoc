@@ -39,7 +39,7 @@ A tabela por UF não precisa disso.
 """
 import datetime
 from collections import Counter, OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from django.db.models import Count, Min, Q
 from django.db.models.functions import TruncMonth
@@ -94,10 +94,19 @@ class Escopo:
     fim: datetime.date
     periodo: str
     medicos: tuple = field(default_factory=tuple)
+    #: A unidade escolhida (`docs/specs/2026-12-02-unidades.md`, Entrega 3), ou
+    #: `None` = todas. Recorta o que acontece num lugar; o mailing não, porque o
+    #: consentimento é do paciente, e o paciente é da clínica (E3-5).
+    unidade: object = None
+    unidades: tuple = field(default_factory=tuple)
 
     @property
     def medico_id(self):
         return str(self.medico.id) if self.medico else ''
+
+    @property
+    def unidade_id(self):
+        return str(self.unidade.id) if self.unidade else ''
 
 
 def _data(valor):
@@ -176,23 +185,43 @@ def resolver_escopo(access_context, params):
             medico = Membership.objects.filter(id=ctx.membership_id).select_related('user').first()
         opcoes = (medico,) if medico else ()
 
+    # A unidade é filtro, não permissão (E3-3): vale para quem vê a clínica e
+    # para o médico na própria carteira. Só com duas ou mais; a arquivada
+    # entra (E3-4); id forjado ou de outra clínica é "todas".
+    from tenancy import unidades as _unidades
+
+    lista_unidades = _unidades.ordenadas(ctx.tenant_id, incluir_arquivadas=True)
+    if len(lista_unidades) < 2:
+        lista_unidades = []
+    pedida = (params.get('unidade') or '').strip()
+    unidade = next((u for u in lista_unidades if str(u.id) == pedida), None)
+
     return Escopo(
         tenant_id=ctx.tenant_id, membership_id=ctx.membership_id, medico=medico,
         ve_clinica_inteira=ve_clinica_inteira, clinico=ctx.can(Capability.READ_CLINICAL),
         pode_exportar_mailing=ctx.can(Capability.MANAGE_ORGANIZATION),
         inicio=inicio, fim=fim, periodo=periodo, medicos=opcoes,
+        unidade=unidade, unidades=tuple(lista_unidades),
     )
 
 
 # ------------------------------------------------------------ consultas base
 
-def _ids_do_medico(tenant_id, medico):
-    atendidos = Encounter.objects.filter(tenant_id=tenant_id, physician_membership=medico).values('patient_id')
-    marcados = (
-        Appointment.objects.filter(tenant_id=tenant_id, physician_membership=medico)
-        .exclude(status=AppointmentStatus.CANCELLED).values('patient_id')
-    )
-    return atendidos, marcados
+def _ids_do_escopo(escopo):
+    """Quem foi atendido ou marcado no escopo: pelo médico, pela unidade, ou pelos dois.
+
+    A carteira de uma unidade segue o critério que já valia para o médico:
+    quem passou por ela (atendimento ou horário não cancelado).
+    """
+    atendidos = Encounter.objects.filter(tenant_id=escopo.tenant_id)
+    marcados = Appointment.objects.filter(tenant_id=escopo.tenant_id).exclude(status=AppointmentStatus.CANCELLED)
+    if escopo.medico is not None:
+        atendidos = atendidos.filter(physician_membership=escopo.medico)
+        marcados = marcados.filter(physician_membership=escopo.medico)
+    if escopo.unidade is not None:
+        atendidos = atendidos.filter(unidade=escopo.unidade)
+        marcados = marcados.filter(unidade=escopo.unidade)
+    return atendidos.values('patient_id'), marcados.values('patient_id')
 
 
 def carteira(escopo):
@@ -201,8 +230,8 @@ def carteira(escopo):
         tenant_id=escopo.tenant_id, status=PatientStatus.ACTIVE,
         registration_stage=RegistrationStage.COMPLETE,
     )
-    if escopo.medico is not None:
-        atendidos, marcados = _ids_do_medico(escopo.tenant_id, escopo.medico)
+    if escopo.medico is not None or escopo.unidade is not None:
+        atendidos, marcados = _ids_do_escopo(escopo)
         qs = qs.filter(Q(id__in=atendidos) | Q(id__in=marcados))
     return qs
 
@@ -214,6 +243,8 @@ def _atendimentos_do_periodo(escopo):
     )
     if escopo.medico is not None:
         qs = qs.filter(physician_membership=escopo.medico)
+    if escopo.unidade is not None:
+        qs = qs.filter(unidade=escopo.unidade)
     return qs
 
 
@@ -227,6 +258,10 @@ def _primeiras_consultas(escopo):
     qs = Encounter.objects.filter(tenant_id=escopo.tenant_id, status=EncounterStatus.FINALIZED)
     if escopo.medico is not None:
         qs = qs.filter(physician_membership=escopo.medico)
+    # Na unidade, a primeira **nela** — o mesmo raciocínio do médico: "novo"
+    # para a unidade é quem passou por ela pela primeira vez.
+    if escopo.unidade is not None:
+        qs = qs.filter(unidade=escopo.unidade)
     return qs.values('patient_id').annotate(primeira=Min('occurred_at'))
 
 
@@ -242,6 +277,7 @@ def resumo(escopo):
     )
     falta = indicadores.no_show_rate(
         escopo.tenant_id, escopo.inicio, escopo.fim, physician_membership=escopo.medico,
+        unidade=escopo.unidade,
     )
     return {
         'carteira': carteira(escopo).count(),
@@ -573,6 +609,8 @@ def diagnosticos(escopo, limite=None):
     ).exclude(code_snapshot='')
     if escopo.medico is not None:
         qs = qs.filter(encounter__physician_membership=escopo.medico)
+    if escopo.unidade is not None:
+        qs = qs.filter(encounter__unidade=escopo.unidade)
     ultima = {}
     descricao = {}
     for paciente, codigo, certeza, texto in qs.order_by('encounter__occurred_at', 'rank').values_list(
@@ -612,7 +650,9 @@ def contatos_com_consentimento(escopo):
 
     qs = eligible_contacts(escopo.tenant_id)
     if escopo.medico is not None:
-        qs = qs.filter(patient__in=carteira(escopo))
+        # Sem a unidade (E3-5): o arquivo do mailing é gerado pelo worker só
+        # com o médico, e a contagem da tela tem de ser a do arquivo.
+        qs = qs.filter(patient__in=carteira(replace(escopo, unidade=None)))
     return qs
 
 

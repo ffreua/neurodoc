@@ -155,7 +155,17 @@ def _cobertura_sugerida(paciente, appointment, dia):
     return _active_coverage(paciente, dia)
 
 
-def _credenciamento_para(tenant_id, cobertura, dia):
+def _credenciamento_para(tenant_id, cobertura, dia, unidade_id=None):
+    """O credenciamento que a guia pode usar sozinha, ou `None` (pendência).
+
+    Com `unidade_id` — a do horário ou a do equipamento do exame
+    (`docs/specs/2026-12-02-unidades.md`, Entrega 3) —, vale o do prestador
+    **daquela** unidade; não havendo, o de um prestador que serve a
+    qualquer unidade. O de um prestador de **outra** unidade nunca é
+    escolhido sozinho: faturaria com o CNES do endereço errado, e a guia fica
+    com a pendência "Escolha o credenciamento" para quem preenche decidir.
+    Sem unidade (a guia aberta pela ficha), a regra de antes: um só ativo.
+    """
     if cobertura is None:
         return None
     candidatos = [
@@ -165,6 +175,12 @@ def _credenciamento_para(tenant_id, cobertura, dia):
         if (c.vigencia_inicio is None or c.vigencia_inicio <= dia)
         and (c.vigencia_fim is None or c.vigencia_fim >= dia)
     ]
+    if unidade_id is not None:
+        da_unidade = [c for c in candidatos if c.prestador.unidade_id == unidade_id]
+        if da_unidade:
+            return da_unidade[0] if len(da_unidade) == 1 else None
+        de_qualquer = [c for c in candidatos if c.prestador.unidade_id is None]
+        return de_qualquer[0] if len(de_qualquer) == 1 else None
     return candidatos[0] if len(candidatos) == 1 else None
 
 
@@ -224,7 +240,9 @@ def criar_guia(context, user, paciente, tipo, appointment=None):
     hoje = timezone.localdate()
     dia = timezone.localtime(appointment.starts_at).date() if appointment else hoje
     cobertura = _cobertura_sugerida(paciente, appointment, dia)
-    credenciamento = _credenciamento_para(context.tenant_id, cobertura, dia)
+    credenciamento = _credenciamento_para(
+        context.tenant_id, cobertura, dia, unidade_id=appointment.unidade_id if appointment else None,
+    )
     medico = _profissional_de(context.tenant_id, appointment.physician_membership_id if appointment else None)
 
     guia = Guia(
@@ -800,7 +818,9 @@ def criar_guia_do_exame(context, user, reserva):
         from finance.receivables import _active_coverage
 
         cobertura = _active_coverage(reserva.paciente, dia)
-    credenciamento = _credenciamento_para(context.tenant_id, cobertura, dia)
+    credenciamento = _credenciamento_para(
+        context.tenant_id, cobertura, dia, unidade_id=reserva.recurso.unidade_id,
+    )
     versao = credenciamento.versao if credenciamento else versoes.VERSAO_ATUAL
     guia = Guia(
         tenant_id=context.tenant_id, tipo=TipoGuia.SP_SADT, paciente=reserva.paciente, cobertura=cobertura,

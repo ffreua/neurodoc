@@ -189,7 +189,7 @@ def atendimentos_rows(tenant_id, **_parametros):
     # um capítulo novo a cada troca — o prontuário de cada um em pedaços.
     consulta = (
         Encounter.objects.filter(tenant_id=tenant_id)
-        .select_related('patient', 'physician_membership__user')
+        .select_related('patient', 'physician_membership__user', 'unidade')
         .prefetch_related(
             Prefetch('diagnoses', queryset=EncounterDiagnosis.objects.order_by('rank')),
             Prefetch('medications'),
@@ -209,6 +209,12 @@ def atendimentos_rows(tenant_id, **_parametros):
         )
         .order_by('patient__full_name', 'patient_id', 'occurred_at')
     )
+    # A unidade de cada atendimento, só na clínica com duas ou mais
+    # (`docs/specs/2026-12-02-unidades.md`, E3-1): com uma, o arquivo sai como
+    # sempre saiu.
+    from tenancy import unidades as _unidades
+
+    com_unidade = len(_unidades.ordenadas(tenant_id, incluir_arquivadas=True)) > 1
     linhas = []
     for encontro in consulta.iterator(chunk_size=100):
         medico = encontro.physician_membership.user
@@ -223,6 +229,8 @@ def atendimentos_rows(tenant_id, **_parametros):
             'finalizado_em': encontro.finalized_at,
             'id': str(encontro.id),
         }
+        if com_unidade:
+            linha['unidade'] = encontro.unidade.nome if encontro.unidade_id else ''
         for campo, rotulo in SECOES_CLINICAS:
             linha[rotulo] = _texto(getattr(encontro, campo))
         linha.update(_registros_do_atendimento(encontro))
@@ -356,8 +364,9 @@ def atendimentos_markdown(rows, **_parametros):
             cabecalho = data.strftime('%d/%m/%Y %H:%M')
         else:
             cabecalho = str(data)
+        onde = f' · {row["unidade"]}' if row.get('unidade') else ''
         linhas += [f'### {cabecalho} — {row["medico"]}', '',
-                   f'*{row["tipo"]} · {row["situacao"]}*', '']
+                   f'*{row["tipo"]} · {row["situacao"]}{onde}*', '']
         for _campo, rotulo in SECOES_CLINICAS:
             texto = row.get(rotulo)
             if texto:

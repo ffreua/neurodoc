@@ -42,7 +42,7 @@ de exames.{% endcomment %}
                 <tbody>
                     {% for p in prestadores %}
                     <tr>
-                        <td class="ps-4 fw-semibold text-dark">{{ p.nome }}</td>
+                        <td class="ps-4 fw-semibold text-dark">{{ p.nome }}{% if p.unidade_id %}<span class="d-block fs-11 text-muted fw-normal">{{ p.unidade.nome }}</span>{% endif %}</td>
                         <td class="fs-12">{{ p.get_tipo_pessoa_display }} · {{ p.documento }}</td>
                         <td class="fs-12">{{ p.cnes|default:"—" }}</td>
                         <td>{% if p.ativo %}<span class="badge bg-soft-success text-success">Ativo</span>{% else %}<span class="badge bg-gray-200 text-dark">Inativo</span>{% endif %}</td>

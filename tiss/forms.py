@@ -33,8 +33,11 @@ class PrestadorForm(_Bootstrap, forms.ModelForm):
 
     class Meta:
         model = Prestador
-        fields = ['nome', 'tipo_pessoa', 'cnpj', 'cpf', 'cnes', 'ativo']
+        fields = ['nome', 'tipo_pessoa', 'cnpj', 'cpf', 'cnes', 'unidade', 'ativo']
+        labels = {'unidade': 'Unidade (estabelecimento)'}
         help_texts = {
+            'unidade': 'O endereço deste CNES. A guia de um horário usa o prestador da unidade dele; '
+                       'em branco, o prestador serve a qualquer unidade.',
             'cnpj': 'Aceita o CNPJ alfanumérico; ele só sai no XML a partir da versão 4.03.00.',
             'cnes': 'Sete dígitos. Em branco, a guia leva 9999999, como a ANS manda para quem não tem.',
         }
@@ -42,6 +45,23 @@ class PrestadorForm(_Bootstrap, forms.ModelForm):
     def __init__(self, *args, tenant_id, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.tenant_id = tenant_id
+        # A unidade só aparece na clínica com duas ou mais
+        # (`docs/specs/2026-12-02-unidades.md`, E3-1); com uma, o prestador fica
+        # como sempre foi ("qualquer unidade"). A lista é desta clínica: a de
+        # outra não chega nem ao campo, e o banco recusaria pela chave composta.
+        from tenancy import unidades
+
+        lista = unidades.ordenadas(tenant_id)
+        if len(lista) < 2:
+            self.fields.pop('unidade')
+        else:
+            ids = [u.id for u in lista]
+            if self.instance.unidade_id and self.instance.unidade_id not in ids:
+                ids.append(self.instance.unidade_id)  # a arquivada que ele já tinha
+            campo = self.fields['unidade']
+            campo.queryset = campo.queryset.model.objects.filter(tenant_id=tenant_id, id__in=ids)
+            campo.empty_label = 'Qualquer unidade'
+            campo.required = False
         self._estilizar()
 
     # Normalizados aqui, e não só no modelo: o Django confere o tamanho do

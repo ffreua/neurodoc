@@ -29,6 +29,9 @@
     O repasse ao médico segue a regra de honorário, e pode ser marcado como realizado normalmente.
 </div>
 {% endif %}
+{% if unidade_da_cobranca %}
+<p class="fs-13 text-muted mb-3">Unidade: <strong class="text-dark">{{ unidade_da_cobranca.nome }}</strong>{% if not unidade_da_cobranca.ativa %} (arquivada){% endif %}</p>
+{% endif %}
 {% if receivable.archived_at %}
 <div class="alert alert-secondary" role="status">
     Esta cobrança está arquivada desde {{ receivable.archived_at|date:"d/m/Y H:i" }}.

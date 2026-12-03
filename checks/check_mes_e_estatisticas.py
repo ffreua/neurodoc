@@ -213,7 +213,6 @@ try:
     html = pagina.content.decode()
     conferir('o nome do paciente ocupado aparece',
              'ROTEIRO MES OCUPADO' in html, True)
-    conferir('"Vago" aparece para o que passou', 'Vago' in html, True)
     conferir('a legenda explica o azul', 'chegou ou foi atendido' in html, True)
 
     # O horario marcado tem de ser clicavel, e abrir o MESMO modal da
@@ -253,6 +252,13 @@ try:
     rotulos = _re.findall(r'class="d-block fs-10 mt-1[^"]*">\s*([^<\s]+)', passado_html)
     print(f'      rotulos de dia no mes passado: {rotulos}')
     conferir('nenhum dia vencido diz "lotado"', 'lotado' in rotulos, False)
+    # "Vago" é conferido na página do mês **que passou**, e não na do dia
+    # futuro (2026-12-02): nos primeiros dias do mês, o mês corrente ainda
+    # não tem dia vencido com grade, e os dias do mês anterior aparecem como
+    # casas vazias (1.37). O roteiro reprovava todo começo de mês sem defeito
+    # nenhum no produto. `dia` é escolhido no mês anterior justamente para
+    # sempre ter passado.
+    conferir('"Vago" aparece para o que passou', 'Vago' in passado_html, True)
     conferir('e ha dia dizendo "encerrado"', 'encerrado' in rotulos, True)
 
     print('\n5. As estatisticas do mes')
