@@ -76,25 +76,42 @@ def _escalas(context, patient):
     é comparável com o de uma respondida inteira, e plotar os dois na mesma
     linha inventa uma piora que não houve.
     """
+    # A escala é reconhecida pelo `value_json.scale`, e não pelo prefixo
+    # `escala.` do código: Glasgow, FOUR e RASS aplicados dentro do roteiro do
+    # exame gravam com o caminho do nó (`consciencia.escalas.glasgow`) e
+    # ficavam fora do gráfico até 2026-12-03.
     achados = (
         ExaminationFinding.objects
         .filter(
             tenant_id=context.tenant_id, encounter__patient=patient,
-            item_code__startswith='escala.', numeric_value__isnull=False,
+            value_json__has_key='scale', numeric_value__isnull=False,
         )
         .select_related('encounter')
         .order_by('encounter__occurred_at')
     )
+    from exams.models import ExamScale
+
+    cadastro = {
+        escala.code: escala
+        for escala in ExamScale.objects.filter(tenant_id=context.tenant_id)
+    }
     series = {}
     for achado in achados:
         dados = achado.value_json or {}
         if dados.get('complete') is False:
             continue
-        codigo = achado.item_code.split('.', 1)[1]
+        codigo = str(dados.get('scale') or '')
+        escala = cadastro.get(codigo)
+        # Escala de decisão pontual (CHA₂DS₂-VASc, HAS-BLED) não vira curva:
+        # a evolução dela no tempo não é desfecho de seguimento.
+        if escala is not None and not escala.seguimento:
+            continue
         entrada = series.setdefault(f'{ESCALA}:{codigo}', {
             'tipo': ESCALA, 'codigo': codigo,
-            'rotulo': dados.get('name') or codigo.upper(),
+            'rotulo': dados.get('name') or (escala.name if escala else codigo.upper()),
             'unidade': 'pontos', 'pontos': [],
+            # Direção clínica: o mesmo +5 é melhora no Barthel e piora na SARA.
+            'maior_pior': escala.higher_is_worse if escala is not None else None,
         })
         entrada['pontos'].append({
             'quando': achado.encounter.occurred_at,

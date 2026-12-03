@@ -420,6 +420,18 @@ class EncounterDetailView(TenantScopedView):
             for finding in findings
             if finding.item_code.startswith('escala.')
         }
+        # O catálogo por subárea, a última aplicação de cada escala neste
+        # paciente (seguimento), e as aplicadas aqui que saíram do catálogo
+        # (MEEM, por direitos autorais): o registro continua visível, só não
+        # se aplica de novo (`docs/specs/2026-12-03-escalas.md`).
+        from exams.catalogo import catalogo_por_area, historico_do_paciente
+
+        ativas = {scale.code for scale in scales}
+        scale_areas = catalogo_por_area(scales)
+        scale_historico = historico_do_paciente(request.access_context.tenant_id, encounter)
+        scales_retiradas = [
+            finding for code, finding in scale_values.items() if code not in ativas
+        ]
         # Um template por tipo. O de texto livre é uma página só, sem abas:
         # o ponto dele é não fazer quem tem pressa navegar. Os dois recebem
         # o mesmo contexto, e os blocos que os dois usam — medicação,
@@ -445,6 +457,9 @@ class EncounterDetailView(TenantScopedView):
             'exam_readonly': not encounter.is_editable(),
             'scales': scales,
             'scale_values': scale_values,
+            'scale_areas': scale_areas,
+            'scale_historico': scale_historico,
+            'scales_retiradas': scales_retiradas,
             'diagnoses': _diagnoses_com_edicao(encounter),
             'amendments': encounter.amendments.all().order_by('authored_at'),
             # O que falta para finalizar, tudo de uma vez: a tela mostra a
@@ -770,6 +785,22 @@ class ExamGroupNormalView(TenantScopedView):
             integrity_metadata={'path': path, **outcome},
         )
         return redirect(f'{reverse("clinical:detail", args=[encounter.id])}#tab-exame')
+
+
+class EdssSugestaoView(TenantScopedView):
+    """Sugestão do passo da EDSS para a gaveta de escalas, ao vivo.
+
+    A regra mora num lugar só (`exams.edss.sugerir`): a tela pergunta aqui a
+    cada mudança em vez de repetir a conta em JavaScript, que com o tempo
+    divergiria da que o servidor grava. Só lê o que veio na consulta; não
+    toca em paciente nem grava nada.
+    """
+
+    def get(self, request):
+        from exams.edss import sugerir
+
+        valores = {chave: valor for chave, valor in request.GET.items()}
+        return JsonResponse({'sugestao': sugerir(valores)})
 
 
 @method_decorator(transaction.atomic, name='post')

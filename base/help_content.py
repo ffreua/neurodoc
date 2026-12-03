@@ -414,9 +414,14 @@ ARTICLES = [
              '"normal". É uma diferença que importa: registrar como normal o que não '
              'foi examinado é afirmar algo que não se verificou.',
              '', ''),
-            ('As **escalas funcionais** ficam no mesmo lugar. São 14, com pontuação '
-             'automática e faixa de interpretação. Aplicada, a escala fica na '
-             'história do paciente e dá para comparar entre consultas.',
+            ('As **escalas** ficam no mesmo lugar, no cartão **Escalas clínicas**: o botão abre '
+             'uma gaveta com busca e as escalas separadas por subárea — vascular, '
+             'distúrbios do movimento, ataxia, neuromuscular, neuroimunologia, '
+             'consciência, funcional e humor. Cada item mostra as opções lado a lado, '
+             'com a descrição do nível, e o total aparece enquanto você marca. '
+             'Aplicada, a escala fica na história do paciente: o cartão mostra o '
+             'último valor, e a **Evolução** desenha a série dizendo se subir é '
+             'melhor ou pior.',
              'exame-escalas.png', 'Escalas funcionais'),
             ('As mesmas escalas estão também no **atendimento em texto livre**, num '
              'cartão logo abaixo do texto: escolha a escala, pontue e salve — o texto '

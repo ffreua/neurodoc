@@ -50,6 +50,36 @@ class ExamInputType(models.TextChoices):
     BOOLEAN = 'boolean', 'Presente / ausente'
 
 
+#: Subáreas do catálogo de escalas (`docs/specs/2026-12-03-escalas.md`).
+#: Fixas em código, e não digitadas no YAML, para a tela poder agrupar e
+#: ordenar sem depender da grafia de cada escala.
+class AreaDaEscala(models.TextChoices):
+    CEFALEIA = 'cefaleia', 'Cefaleia'
+    VASCULAR = 'vascular', 'Vascular'
+    COGNICAO = 'cognicao', 'Cognição e demência'
+    MOVIMENTO = 'movimento', 'Distúrbios do movimento'
+    ATAXIA = 'ataxia', 'Ataxia'
+    NEUROMUSCULAR = 'neuromuscular', 'Neuromuscular e ELA'
+    NEUROIMUNE = 'neuroimune', 'Neuroimunologia'
+    SONO = 'sono', 'Sono'
+    CONSCIENCIA = 'consciencia', 'Consciência e urgência'
+    FUNCIONAL = 'funcional', 'Funcional e geral'
+    HUMOR = 'humor', 'Humor e comportamento'
+    OUTRAS = 'outras', 'Outras especialidades'
+
+
+class CalculoDaEscala(models.TextChoices):
+    #: O total é a soma dos itens (com média nos itens que dividem
+    #: `score_group`, como os lados da SARA).
+    SOMA = 'soma', 'Soma dos itens'
+    #: Sem total: a escala é um perfil de subtestes (BBRC). O valor que vai
+    #: ao gráfico é o do item `primary_item`.
+    PERFIL = 'perfil', 'Perfil de subtestes'
+    #: EDSS: os sistemas funcionais e a deambulação geram uma **sugestão**,
+    #: e o passo registrado é o que o médico escolhe no item `primary_item`.
+    EDSS = 'edss', 'EDSS (passo escolhido pelo médico)'
+
+
 class ExamScale(TenantModel):
     """Escala funcional padronizada — Glasgow, MRC, MEEM, RASS, mRS…
 
@@ -76,6 +106,25 @@ class ExamScale(TenantModel):
     # não tem como dizer o que o número significa.
     higher_is_worse = models.BooleanField(default=True)
     active = models.BooleanField(default=True)
+    area = models.CharField(max_length=20, choices=AreaDaEscala.choices, blank=True)
+    #: Muda a cada correção de texto ou de regra. Vai para o registro, que
+    #: guarda também os rótulos escolhidos: corrigir a escala nunca muda o
+    #: que um atendimento antigo diz.
+    version = models.PositiveIntegerField(default=1)
+    calculo = models.CharField(max_length=10, choices=CalculoDaEscala.choices, default=CalculoDaEscala.SOMA)
+    #: Item cujo valor representa a escala quando não há soma (perfil, EDSS).
+    primary_item = models.CharField(max_length=60, blank=True)
+    #: [{"code": "bulbar", "label": "Bulbar", "max": 12}, ...] — subtotais
+    #: mostrados ao lado do total (ALSFRS-R, Fahn-Tolosa-Marín).
+    domains = models.JSONField(default=list, blank=True)
+    #: De onde vêm as faixas de interpretação. Faixa sem fonte não entra.
+    band_source = models.CharField(max_length=255, blank=True)
+    #: Aviso clínico curto, mostrado acima dos itens (ex.: "não se aplica a FA
+    #: valvar" no CHA₂DS₂-VASc).
+    aviso = models.TextField(max_length=1000, blank=True)
+    #: Se a evolução do total no tempo faz sentido (escala de seguimento) ou se
+    #: a escala é de decisão pontual (CHA₂DS₂-VASc), mostrada só em lista.
+    seguimento = models.BooleanField(default=True)
 
     class Meta(TenantModel.Meta):
         constraints = TenantModel.Meta.constraints + [
@@ -104,6 +153,23 @@ class ExamScaleItem(TenantModel):
     # diadococinesia…): cada lado é avaliado e a média dos dois é que conta.
     # Vazio = o item vale por si.
     score_group = models.CharField(max_length=60, blank=True)
+    #: `escolha` (botões de opção) ou `numero` (campo com limites, ex.: dias
+    #: da MIDAS, acertos da BBRC).
+    kind = models.CharField(max_length=10, default='escolha')
+    min_value = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    max_value = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    #: Domínio do subtotal (código de `ExamScale.domains`). Não é
+    #: `score_group`, que faz média.
+    domain = models.CharField(max_length=40, blank=True)
+    #: Itens alternativos: no mesmo grupo, só um pode ser respondido e ele
+    #: conta como um item (ALSFRS-R 5a sem e 5b com gastrostomia).
+    exclusive_group = models.CharField(max_length=40, blank=True)
+    #: Título de seção mostrado antes do item, para escalas longas (partes
+    #: A, B e C da Fahn-Tolosa-Marín; sistemas funcionais e deambulação do EDSS).
+    section = models.CharField(max_length=120, blank=True)
+    #: Fica fora do total (ex.: perguntas A e B da MIDAS, a pergunta de
+    #: funcionalidade do PHQ-9), mas é registrado.
+    sem_pontos = models.BooleanField(default=False)
 
     class Meta(TenantModel.Meta):
         constraints = TenantModel.Meta.constraints + [

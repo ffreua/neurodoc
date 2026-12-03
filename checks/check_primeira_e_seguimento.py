@@ -319,7 +319,7 @@ try:
         p6 = novo_paciente()
         livre = atendimento(p6, kind=EncounterKind.FREE_TEXT, free_text='Retorno.')
         html = c.get(reverse('clinical:detail', args=[livre.id])).content.decode()
-        conferir('o cartão das escalas', 'id="escalas"' in html and 'scale-picker' in html and 'Escalas funcionais' in html)
+        conferir('o cartão das escalas', 'id="escalas"' in html and 'scale-picker' in html and 'Escalas clínicas' in html)
         conferir('o script do seletor', 'clinical/exam.js' in html)
         conferir('o formulário salva o texto antes', 'nd-scale-form' in html
                  and re.search(r'class="nd-scale-form"[^>]*data-nd-save-encounter-before-submit', html) is not None)
@@ -329,11 +329,23 @@ try:
         # e o teste por pedaço de texto confundia os dois.
         conferir('continua sem o roteiro de exame',
                  'id="tab-exame"' not in html and 'data-bs-target="#tab-exame"' not in html)
-        escala = (ExamScale.objects.filter(tenant=tenant, active=True)
+        # Uma escala de **seguimento**: a de decisão pontual (ABCD², CHA₂DS₂-VASc,
+        # 1.71) fica fora do gráfico de propósito, e a primeira em ordem
+        # alfabética passou a ser uma delas.
+        escala = (ExamScale.objects.filter(tenant=tenant, active=True, seguimento=True)
                   .prefetch_related('items').order_by('code').first())
         conferir('há escala cadastrada para aplicar', escala is not None)
         if escala is not None:
-            corpo = {f'escala__{escala.code}__{i.code}': str(i.options[0]['value']) for i in escala.items.all()}
+            # Uma resposta por item, e só uma alternativa por grupo (a ALSFRS-R
+            # tem o 5a e o 5b; responder os dois é recusado, de propósito).
+            corpo, grupos_vistos = {}, set()
+            for i in escala.items.all():
+                if i.exclusive_group:
+                    if i.exclusive_group in grupos_vistos:
+                        continue
+                    grupos_vistos.add(i.exclusive_group)
+                valor = i.options[0]['value'] if i.options else (i.min_value or 0)
+                corpo[f'escala__{escala.code}__{i.code}'] = str(valor)
             r = c.post(reverse('clinical:record-scale', args=[livre.id, escala.code]), corpo)
             conferir('gravar volta para #escalas', r.headers.get('Location', '').endswith('#escalas'), r.headers.get('Location'))
             achado = ExaminationFinding.objects.filter(encounter=livre, item_code=f'escala.{escala.code}').first()

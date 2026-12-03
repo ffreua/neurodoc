@@ -938,3 +938,33 @@
 @media (prefers-reduced-motion: reduce) {
     .nd-detalhes > summary::after { transition: none; }
 }
+
+/* As áreas (NeuroDoc) e as especialidades (ProntDoc) como etiquetas, e não
+   como `.btn`: o Duralux põe `.btn{display:flex}`, e num bloco comum cada
+   botão ocupava a largura inteira — nove barras empilhadas no computador
+   (2026-12-03). A etiqueta também não herda o texto em maiúsculas do botão,
+   que deixava "NEUROINTENSIVISMO E URGÊNCIA" pesado de ler. */
+.nd-especialidade-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.nd-especialidade-links > span { flex-basis: 100%; }
+.nd-chip {
+    display: inline-flex; align-items: center; gap: .35rem;
+    padding: .5rem 1.05rem; border-radius: 999px;
+    background: #fff; border: 1px solid var(--bs-gray-300, #dee2e6);
+    color: var(--bs-gray-800, #343a40); font-size: .85rem; font-weight: 600;
+    text-decoration: none; line-height: 1.2;
+    transition: border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.nd-chip:hover, .nd-chip:focus-visible {
+    border-color: var(--nd-m); color: var(--nd-m);
+    box-shadow: 0 .35rem 1rem rgba(16, 24, 74, .08); transform: translateY(-1px);
+}
+.nd-chip .nd-chip-seta { opacity: .45; transition: transform .15s ease, opacity .15s ease; }
+.nd-chip:hover .nd-chip-seta, .nd-chip:focus-visible .nd-chip-seta { opacity: 1; transform: translateX(2px); }
+@media (pointer: coarse) { .nd-chip { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .nd-chip, .nd-chip .nd-chip-seta { transition: none; } .nd-chip:hover { transform: none; } }
+
+/* O botão do fecho em branco com o texto na cor da marca: o cinza do
+   `btn-light` sumia no fundo azul. */
+.nd-cta-final .btn-light { background: #fff; border-color: #fff; color: var(--nd-m); box-shadow: 0 .5rem 1.5rem rgba(6, 10, 40, .25); }
+.nd-cta-final .btn-light:hover, .nd-cta-final .btn-light:focus-visible { background: #fff; color: #1b2a78; transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .nd-cta-final .btn-light:hover { transform: none; } }

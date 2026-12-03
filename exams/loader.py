@@ -16,7 +16,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from .models import (
-    ExamInputType, ExamNode, ExamNodeType, ExamScale, ExamScaleItem, ExamTemplate,
+    AreaDaEscala, CalculoDaEscala, ExamInputType, ExamNode, ExamNodeType, ExamScale, ExamScaleItem, ExamTemplate,
     ExamTemplateStatus,
 )
 
@@ -53,6 +53,27 @@ def _normalize_options(raw):
     return options
 
 
+def sincronizar_escalas():
+    """Leva o catálogo de escalas a todas as clínicas.
+
+    Roda no serviço `migrate`, depois das migrações e sob a mesma trava
+    (`ops.runtime.migrate_release`). Até a 1.70 as escalas só chegavam à
+    clínica quando ela nascia (ou pelo comando `install_exam_template`,
+    que cria também uma versão nova do roteiro): uma escala corrigida ou
+    acrescentada no YAML nunca chegava às clínicas existentes. Idempotente
+    pelo `code`; cada clínica numa transação, para um erro não deixar uma
+    metade do catálogo em uma e a outra metade na seguinte.
+    """
+    from tenancy.models import Tenant
+
+    total = 0
+    for tenant_id in Tenant.objects.values_list('id', flat=True):
+        with transaction.atomic():
+            load_scales(tenant_id)
+        total += 1
+    return total
+
+
 def load_scales(tenant_id, path=SCALES_FILE):
     """Cria/atualiza as escalas do tenant. Idempotente pelo `code`."""
     data = yaml.safe_load(path.read_text(encoding='utf-8')) or []
@@ -61,6 +82,17 @@ def load_scales(tenant_id, path=SCALES_FILE):
         code = _slug(entry.get('code'))
         if not code:
             raise TemplateLoadError('Escala sem `code`')
+        area = entry.get('area', '') or ''
+        if area and area not in AreaDaEscala.values:
+            raise TemplateLoadError(f'Escala {code}: subárea desconhecida "{area}"')
+        # A direção clínica não tem padrão seguro: até 2026-12-03 a Glasgow
+        # não a declarava, caía no padrão "maior = pior" e a tela dizia o
+        # contrário do certo. Escala ativa sem ela não carrega.
+        if entry.get('active', True) and 'higher_is_worse' not in entry:
+            raise TemplateLoadError(f'Escala {code}: declare higher_is_worse (true ou false)')
+        calculo = entry.get('calculo', CalculoDaEscala.SOMA)
+        if calculo not in CalculoDaEscala.values:
+            raise TemplateLoadError(f'Escala {code}: cálculo desconhecido "{calculo}"')
         scale, _ = ExamScale.objects.update_or_create(
             tenant_id=tenant_id, code=code,
             defaults={
@@ -72,7 +104,17 @@ def load_scales(tenant_id, path=SCALES_FILE):
                 'max_score': entry.get('max_score'),
                 'bands': entry.get('bands') or [],
                 'higher_is_worse': bool(entry.get('higher_is_worse', True)),
-                'active': True,
+                # `active: false` no YAML retira a escala das telas sem apagar
+                # nada: os registros antigos continuam legíveis e no gráfico.
+                'active': bool(entry.get('active', True)),
+                'area': area,
+                'version': int(entry.get('version', 1)),
+                'calculo': calculo,
+                'primary_item': entry.get('primary_item', '') or '',
+                'domains': entry.get('domains') or [],
+                'band_source': entry.get('band_source', '') or '',
+                'aviso': entry.get('aviso', '') or '',
+                'seguimento': bool(entry.get('seguimento', True)),
             },
         )
         seen = []
@@ -88,6 +130,13 @@ def load_scales(tenant_id, path=SCALES_FILE):
                     'help_text': item.get('help', '') or '',
                     'options': _normalize_options(item.get('options')),
                     'score_group': item.get('score_group', '') or '',
+                    'kind': item.get('kind', 'escolha'),
+                    'min_value': item.get('min'),
+                    'max_value': item.get('max'),
+                    'domain': item.get('domain', '') or '',
+                    'exclusive_group': item.get('exclusive_group', '') or '',
+                    'section': item.get('section', '') or '',
+                    'sem_pontos': bool(item.get('sem_pontos', False)),
                 },
             )
             seen.append(item_code)

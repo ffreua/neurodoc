@@ -150,6 +150,60 @@ PRONTDOC = {
     'cta': 'Conhecer o ProntDoc',
 }
 
+#: As escalas que o NeuroDoc tem, por subárea (2026-12-03,
+#: `docs/specs/2026-12-03-escalas.md`). A vitrine dizia "14 escalas" e listava
+#: MEEM, Epworth, Pfeffer, FOUR, RASS e MG-ADL — que saíram do produto por
+#: serem protegidas por direito autoral (decisão da Dra. Karina): a página
+#: passaria a prometer o que a tela não tem. O número não se escreve à mão em
+#: lugar nenhum; sai de `escalas_total()`. `check_escalas_catalogo` confere que
+#: os códigos daqui são **exatamente** as escalas ativas de
+#: `exams/data/escalas.yaml` — escala que sai do catálogo e fica aqui reprova.
+#: A ordem das subáreas é a de `exams.models.AreaDaEscala`; os nomes são os
+#: curtos, como o neurologista os fala.
+ESCALAS_POR_AREA = [
+    ('Vascular', [
+        ('nihss', 'NIHSS'), ('mrs', 'Rankin modificada'), ('abcd2', 'ABCD²'),
+        ('cha2ds2_vasc', 'CHA₂DS₂-VASc'), ('cha2ds2_va', 'CHA₂DS₂-VA (ESC 2024)'),
+        ('has_bled', 'HAS-BLED'),
+    ]),
+    ('Distúrbios do movimento', [
+        ('hoehn_yahr', 'Hoehn e Yahr'), ('ftm', 'Fahn-Tolosa-Marín'),
+        ('schwab_england', 'Schwab e England'), ('aims', 'AIMS'),
+    ]),
+    ('Ataxia', [('sara', 'SARA')]),
+    ('Neuromuscular e ELA', [('alsfrs_r', 'ALSFRS-R'), ('mrc_ss', 'MRC (soma)')]),
+    ('Neuroimunologia', [('edss', 'EDSS (Kurtzke)')]),
+    ('Consciência e urgência', [('glasgow', 'Glasgow')]),
+    ('Funcional e geral', [
+        ('barthel', 'Barthel'), ('ashworth', 'Ashworth modificada'), ('ecog', 'ECOG'),
+        ('karnofsky', 'Karnofsky'), ('dor_numerica', 'Dor numérica (0 a 10)'),
+        ('tug', 'Timed Up and Go'),
+    ]),
+    ('Humor e comportamento', [('phq9', 'PHQ-9'), ('gad7', 'GAD-7'), ('gds15', 'GDS-15')]),
+]
+
+
+#: As que a vitrine mostra em selo: uma por subárea, das mais procuradas.
+#: Cada uma tem de estar em `ESCALAS_POR_AREA` (o roteiro confere).
+ESCALAS_DESTAQUE = ['NIHSS', 'EDSS (Kurtzke)', 'ALSFRS-R', 'SARA', 'Fahn-Tolosa-Marín',
+                    'CHA₂DS₂-VASc', 'Glasgow', 'PHQ-9']
+
+
+def escalas_total():
+    """Quantas escalas o produto tem — o número que a vitrine escreve."""
+    return sum(len(lista) for _area, lista in ESCALAS_POR_AREA)
+
+
+def escalas_codigos():
+    return {codigo for _area, lista in ESCALAS_POR_AREA for codigo, _nome in lista}
+
+
+def escalas_nomes(limite=None):
+    """Os nomes curtos, na ordem das subáreas, para frase de vitrine."""
+    nomes = [nome for _area, lista in ESCALAS_POR_AREA for _codigo, nome in lista]
+    return nomes[:limite] if limite else nomes
+
+
 #: O que vem em **todos** os planos, inclusive no Gratuito (2026-12-02,
 #: pedido do titular). A página mostrava a "agenda de exames" como recurso de
 #: plano, e quem comparava os cartões lia que a agenda de pacientes também
@@ -172,7 +226,7 @@ GESTAO = [
     {
         'icone': 'cerebro', 'curto': 'Prontuário eletrônico',
         'titulo': 'Prontuário eletrônico de neurologia',
-        'texto': 'Exame estruturado com 387 itens ou texto livre, as 14 escalas calculadas, '
+        'texto': f'Exame estruturado com 387 itens ou texto livre, {escalas_total()} escalas calculadas, '
                  'CID-10 e CID-11, a consulta anterior ao lado e guarda de vinte anos.',
     },
     {
@@ -299,17 +353,17 @@ TRUNFOS = [
     {
         'chave': 'registro',
         'selo': 'Estruturado ou texto livre',
-        'titulo': 'Do seu jeito: exame estruturado ou texto livre — e 14 escalas.',
+        'titulo': f'Do seu jeito: exame estruturado ou texto livre — e {escalas_total()} escalas.',
         'texto': 'Gosta de estrutura? 387 itens por eixo, com "tudo normal" por grupo. '
                  'Prefere escrever? Folha em branco com a consulta anterior ao lado. As '
                  'escalas valem nos dois, e viram gráfico.',
         'itens': [
             'Primeira consulta, seguimento e texto livre no mesmo editor',
-            'NIHSS, Glasgow, Rankin, Hoehn e Yahr, MEEM, ALSFRS-R, SARA e mais',
-            'Escore e interpretação calculados, evolução em gráfico',
+            'NIHSS, EDSS, ALSFRS-R, SARA, Fahn-Tolosa-Marín, CHA₂DS₂-VASc e mais',
+            'Escore calculado e evolução em gráfico, dizendo se subir é melhor ou pior',
             'Consulta anterior a um clique, aceita item a item',
         ],
-        'link': '/recursos/escalas-neurologicas/', 'rotulo': 'Ver as 14 escalas',
+        'link': '/recursos/escalas-neurologicas/', 'rotulo': f'Ver as {escalas_total()} escalas',
     },
 ]
 
@@ -353,11 +407,12 @@ RECURSOS = [
                  'ninguém relê daqui a um ano. Prefere escrever? O texto livre está a um clique.',
     },
     {
-        'titulo': 'Quatorze escalas com pontuação automática',
-        'texto': 'NIHSS, Glasgow, FOUR, RASS, Rankin, Barthel, Hoehn e Yahr, MEEM, '
-                 'Pfeffer, Epworth, SARA, ALSFRS-R, MG-ADL e Ashworth, aplicadas no '
-                 'atendimento estruturado ou em texto livre. Escore e interpretação '
-                 'calculados, e a evolução em gráfico.',
+        'titulo': f'{escalas_total()} escalas por subárea, com pontuação automática',
+        'texto': 'Vascular, distúrbios do movimento, ataxia, neuromuscular, neuroimunologia, '
+                 'consciência, funcional e humor: NIHSS, EDSS com o passo sugerido pelo '
+                 'formulário de Kurtzke, ALSFRS-R, SARA, Fahn-Tolosa-Marín, CHA₂DS₂-VASc, '
+                 'HAS-BLED e mais. Cada opção com a descrição do nível, o total ao vivo, a '
+                 'versão guardada no registro e a evolução em gráfico.',
     },
     {
         'titulo': 'Inteligência artificial como copiloto, nunca como autor',
@@ -566,7 +621,7 @@ FAQ = [
     {
         'pergunta': 'O NeuroDoc serve para outras especialidades?',
         'resposta': 'O NeuroDoc é feito para neurologia e neurocirurgia: roteiro de exame '
-                    'neurológico com trezentos e oitenta e sete itens, catorze escalas '
+                    f'neurológico com trezentos e oitenta e sete itens, {escalas_total()} escalas '
                     'pontuadas e agenda de EEG, ENMG e polissonografia. Para as outras '
                     'especialidades existe o ProntDoc (prontdoc.app.br), do mesmo time, com '
                     'prontuário em texto livre, receita controlada no SNCR, TISS, portal do '

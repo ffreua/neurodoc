@@ -90,6 +90,12 @@ def migrate_release():
         # call_command uses the same Django connection alias holding the lock.
         call_command('migrate', database='migrations', interactive=False,
                      verbosity=0)
+        # O catálogo de escalas vai às clínicas existentes a cada publicação
+        # (`exams.loader.sincronizar_escalas`), pela conexão da aplicação e
+        # ainda sob a trava: um texto corrigido no YAML chega a todas.
+        from exams.loader import sincronizar_escalas
+
+        sincronizar_escalas()
     finally:
         with connection.cursor() as cursor:
             cursor.execute('SELECT pg_advisory_unlock(%s)', [MIGRATION_LOCK])

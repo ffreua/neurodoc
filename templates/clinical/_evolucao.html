@@ -53,13 +53,26 @@ terminar em dúvida.{% endcomment %}
         <span class="text-muted">
             {{ desenho.primeiro.quando|date:"d/m/Y" }} → {{ desenho.ultimo.quando|date:"d/m/Y" }}
         </span>
-        {% comment %}A variação é o número cru, sem adjetivo. Subir é melhorar
-        numa Barthel e piorar numa NIHSS; o sistema não sabe qual, e fingir que
-        sabe seria inventar interpretação clínica.{% endcomment %}
+        {% comment %}A variação é o número cru. Desde 2026-12-03 a escala declara a
+        direção clínica (`ExamScale.higher_is_worse`, vinda da fonte da escala):
+        o selo diz se o número subir é pior ou melhor e pinta a variação pelo
+        sentido clínico. Laboratório e medidas continuam sem cor — ali não há
+        direção que valha para todo paciente.{% endcomment %}
+        {% if serie.tipo == 'escala' and serie.maior_pior is not None and desenho.variacao %}
+        {% if serie.maior_pior and desenho.variacao > 0 or not serie.maior_pior and desenho.variacao < 0 %}
+        <span class="badge bg-soft-danger text-danger" title="Variação no sentido de piora">
+        {% else %}
+        <span class="badge bg-soft-success text-success" title="Variação no sentido de melhora">
+        {% endif %}
+        {% else %}
         <span class="badge bg-soft-primary text-primary">
+        {% endif %}
             {% if desenho.variacao > 0 %}+{% endif %}{{ desenho.variacao }}
             {% if serie.unidade %}{{ serie.unidade }}{% endif %} no período
         </span>
+        {% if serie.tipo == 'escala' and serie.maior_pior is not None %}
+        <span class="text-muted fs-11">{% if serie.maior_pior %}↑ maior = pior{% else %}↑ maior = melhor{% endif %}</span>
+        {% endif %}
     </div>
 </div>
 

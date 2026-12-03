@@ -17,6 +17,7 @@ from tenancy.services import (
 )
 
 from .content import (
+    ESCALAS_DESTAQUE, escalas_total,
     AUTOR, GESTAO, CODIGO_ABERTO, ESPECIALIDADES, INSTAGRAM, NOVIDADE, NOVIDADES, PRONTDOC, RECURSOS, TRUNFOS, faq,
 )
 from .help_content import ARTICLES as HELP_ARTICLES, article_by_slug
@@ -233,6 +234,10 @@ class LandingView(View):
             'promo_carreira_precos': [
                 preco_inicio_de_carreira(c) for c in PROMOCAO_INICIO_DE_CARREIRA['planos']
             ],
+            # O número e os nomes das escalas saem da lista curada, conferida
+            # contra o catálogo por `check_escalas_catalogo` (nada escrito à mão).
+            'escalas_total': escalas_total(),
+            'escalas_destaque': ESCALAS_DESTAQUE,
             'novidades': NOVIDADES,
             'autor': AUTOR,
             'novidade': NOVIDADE,

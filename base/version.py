@@ -517,7 +517,22 @@ carimbá-la na publicação.
 #: principal (`ClinicProfileForm.lugar()` → `unidades.editar`) e o `ClinicProfile`
 #: deixa de ser escrito nele. Voltar à 1.69 funciona; a antes da 1.67, não.
 
-VERSION = '1.70'
+#: A **1.71** (2026-12-03): **escalas clínicas refeitas**
+#: (`docs/specs/2026-12-03-escalas.md`). Só escala sem direito autoral restritivo
+#: (decisão da Dra. Karina): saem MEEM, Epworth, Pfeffer, FOUR, RASS e MG-ADL — os
+#: registros antigos continuam no atendimento, só não se aplicam mais. Entram
+#: CHA₂DS₂-VASc, CHA₂DS₂-VA, HAS-BLED, ABCD², Fahn-Tolosa-Marín, Schwab e England,
+#: AIMS, MRC, PHQ-9, GAD-7, GDS-15, ECOG, Karnofsky, dor numérica, TUG e a EDSS com o
+#: passo **sugerido** pelo formulário de Kurtzke (1983) — o médico decide. A
+#: ALSFRS-R corrigida pelo original (5a/5b, BiPAP, sem faixas inventadas). Subárea,
+#: versão, domínios e itens numéricos em `ExamScale` (migração `exams.0005`); o
+#: registro guarda a versão e o texto da opção; gaveta com busca e opções lado a
+#: lado; gráfico com a direção (subir é melhor ou pior) e as escalas do roteiro.
+#: O catálogo é sincronizado em toda clínica na publicação (`ops/runtime.py`).
+#: A vitrine conta as escalas por `content.ESCALAS_POR_AREA`, conferida contra o
+#: catálogo. Só no NeuroDoc: o ProntDoc não tem o módulo de escalas.
+
+VERSION = '1.71'
 
 #: Nome do marco, quando houver. Aparece ao lado da versão nas telas de
 #: instalação; vazio não mostra nada, e é o padrão — inventar um apelido

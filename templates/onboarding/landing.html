@@ -85,7 +85,7 @@ todas.
                             <span class="nd-mock-linha nd-mock-digitando" style="--l: 64%"></span>
                             <span class="nd-mock-linha" style="--l: 88%"></span>
                             <div class="nd-mock-grade">
-                                <div><b>Escalas</b><span class="nd-mock-chip">NIHSS 4</span><span class="nd-mock-chip">mRS 2</span><span class="nd-mock-chip">Barthel 85</span></div>
+                                <div><b>Escalas</b><span class="nd-mock-chip">NIHSS 4</span><span class="nd-mock-chip">mRS 2</span><span class="nd-mock-chip">EDSS 3,5</span></div>
                                 <div><b>Hipóteses</b><span class="nd-mock-chip">CID-10</span><span class="nd-mock-chip">CID-11</span></div>
                             </div>
                             <div class="nd-mock-rodape"><span class="nd-mock-linha" style="--l: 46%"></span><span class="nd-mock-botao">Finalizar e assinar</span></div>
@@ -126,7 +126,7 @@ trilho girar sem emenda, e sai para o leitor de tela.{% endcomment %}
             <li class="nd-reveal" data-nd-atraso="1">
                 <span class="nd-passo-icone">{% include "onboarding/_icone.html" with nome="cerebro" %}</span>
                 <h3 class="fs-15 fw-bold text-dark">Atendimento do seu jeito</h3>
-                <p class="fs-13 text-muted mb-0">Exame estruturado ou texto livre, com as 14 escalas calculadas nos dois.</p>
+                <p class="fs-13 text-muted mb-0">Exame estruturado ou texto livre, com as {{ escalas_total }} escalas calculadas nos dois.</p>
             </li>
             <li class="nd-reveal" data-nd-atraso="2">
                 <span class="nd-passo-icone">{% include "onboarding/_icone.html" with nome="ia" %}</span>
@@ -223,9 +223,9 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
                     <p class="fs-13 text-muted mt-2 mb-2">Consulta e SP/SADT · lote XML validado no XSD da ANS</p>
                     <span class="nd-mock-chip">3.04</span><span class="nd-mock-chip">4.00</span><span class="nd-mock-chip">4.01</span><span class="nd-mock-chip">4.03</span>
                     {% else %}
-                    <div class="nd-numero-grande">14</div>
-                    <p class="fs-13 text-muted mt-2 mb-2">escalas com escore calculado, no estruturado e no texto livre</p>
-                    <span class="nd-mock-chip">NIHSS</span><span class="nd-mock-chip">Glasgow</span><span class="nd-mock-chip">Hoehn e Yahr</span><span class="nd-mock-chip">MEEM</span><span class="nd-mock-chip">ALSFRS-R</span><span class="nd-mock-chip">SARA</span>
+                    <div class="nd-numero-grande">{{ escalas_total }}</div>
+                    <p class="fs-13 text-muted mt-2 mb-2">escalas por subárea, com escore calculado e gráfico de evolução</p>
+                    {% for nome in escalas_destaque %}<span class="nd-mock-chip">{{ nome }}</span>{% endfor %}
                     {% endif %}
                 </div>
             </div>
@@ -666,7 +666,7 @@ botão "Ver a IA trabalhando" do herói desce até aqui.{% endcomment %}
         </div>
         <div class="nd-especialidade-links text-center nd-reveal">
             {% for a in areas %}
-            <a class="btn btn-sm btn-light m-1" href="{% url 'onboarding:area' a.slug %}" title="{{ a.descricao }}">{{ a.nome }}</a>
+            <a class="nd-chip" href="{% url 'onboarding:area' a.slug %}" title="{{ a.descricao }}">{{ a.nome }}<span class="nd-chip-seta" aria-hidden="true">→</span></a>
             {% endfor %}
         </div>
         <p class="fs-13 text-muted mt-4 mb-0 mx-auto text-center nd-largura-texto">
@@ -837,7 +837,7 @@ feito para ele.{% endcomment %}
                 Completo com IA, TISS e agenda de exames por {{ degustacao.dias }} dias, de graça.
                 Nada é apagado se você mudar de ideia.
             </p>
-            <a class="btn btn-light btn-lg nd-btn-brilho" href="#planos">Escolher meu plano</a>
+            <a class="btn btn-light btn-lg nd-btn-brilho d-inline-flex align-items-center gap-2 px-5" href="#planos">Escolher meu plano <span aria-hidden="true">→</span></a>
         </div>
     </div>
 </section>

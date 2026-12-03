@@ -1,125 +1,245 @@
-{% comment %}Escalas funcionais aplicáveis ao atendimento.
+{% comment %}Escalas clínicas do atendimento (`docs/specs/2026-12-03-escalas.md`).
 
-Todas as escalas ficam no DOM e o seletor mostra uma por vez: são ~110
-campos no total, contra os ~900 do roteiro, e assim aplicar uma escala não
-custa uma ida ao servidor para carregar o formulário.
+No atendimento fica um cartão com as escalas aplicadas aqui — resultado,
+subárea e a aplicação anterior do paciente — e o botão **Aplicar escala**,
+que abre a gaveta: busca, cartões por subárea e, escolhida a escala, os
+itens com as opções lado a lado e o resultado ao vivo no rodapé.
 
-Cada escala é um formulário próprio. Enviar sem nenhum item marcado remove a
-escala do atendimento — é como se desfaz uma aplicação equivocada.
+A gaveta é o modal da casa (`static/duralux/app.js`, `data-bs-toggle="modal"`),
+com a aparência de painel lateral (`.nd-gaveta`, `neurodoc.css`): o mesmo
+foco preso, Esc e fundo que os outros modais, sem componente novo.
 
-Nenhuma abre sozinha: o ✓ no seletor diz quais já foram aplicadas, e escolher
-a escala reabre com os valores marcados.
-
-Desde a 1.41 o mesmo bloco está também no atendimento em texto livre, como
-um cartão numerado (`numero`), para a escala aplicada num retorno rápido
-entrar na mesma série do gráfico de evolução que a do estruturado — o
-gráfico lê o achado `escala.<código>`, e não o tipo do atendimento. Ali os
-formulários salvam antes o texto do atendimento
-(`data-nd-save-encounter-before-submit`), como os de medicação e hipótese:
-aplicar uma escala no meio da consulta não pode custar o parágrafo que
-ainda não foi salvo.{% endcomment %}
+Cada escala continua sendo um formulário próprio, com os mesmos nomes de
+campo de antes (`escala__<código>__<item>`) e o mesmo endereço: o que muda é
+a aparência, não o que chega ao servidor. Enviar sem nenhum item marcado
+remove a escala do atendimento. Os formulários salvam antes o texto do
+atendimento (`data-nd-save-encounter-before-submit`), como os de medicação
+e hipótese.{% endcomment %}
 {% load nd %}
 
 <div class="card {% if numero %}mb-4{% else %}mt-4{% endif %}" id="escalas">
     <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <h5 class="card-title mb-0">{% if numero %}<span class="badge bg-soft-primary text-primary me-2">{{ numero }}</span>{% endif %}Escalas funcionais</h5>
-        <div class="d-flex align-items-center gap-2">
-            <label class="fs-11 text-muted mb-0" for="scale-picker">Aplicar escala</label>
-            <select class="form-select form-select-sm" id="scale-picker" style="min-width:280px"
-                    {% if exam_readonly %}disabled{% endif %}>
-                <option value="">Selecione a escala</option>
-                {% for scale in scales %}
-                <option value="scale-{{ scale.code }}">
-                    {{ scale.name }}{% if scale_values|nd_get:scale.code %} ✓{% endif %}
-                </option>
-                {% endfor %}
-            </select>
-        </div>
+        <h5 class="card-title mb-0">{% if numero %}<span class="badge bg-soft-primary text-primary me-2">{{ numero }}</span>{% endif %}Escalas clínicas</h5>
+        {% if scales %}
+        <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                data-bs-toggle="modal" data-bs-target="#nd-escalas" data-nd-escala-catalogo
+                {% if exam_readonly %}title="Ver as escalas deste atendimento"{% endif %}>
+            {% if exam_readonly %}Ver escalas{% else %}+ Aplicar escala{% endif %}
+        </button>
+        {% endif %}
     </div>
     <div class="card-body">
-        {% for scale in scales %}
-        {% with finding=scale_values|nd_get:scale.code %}
-        <form method="post" action="{% url 'clinical:record-scale' encounter.id scale.code %}"
-              class="nd-scale-form" id="scale-{{ scale.code }}" hidden
-              data-nd-save-encounter-before-submit
-              data-nd-scale="{{ scale.code }}"
-              data-nd-max="{{ scale.max_score|default_if_none:'' }}"
-              data-nd-bands="{{ scale.bands|nd_json }}">
-            {% csrf_token %}
-            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-                <div>
-                    <h6 class="fw-bold text-dark mb-1">{{ scale.name }}</h6>
-                    {% if scale.description %}
-                    <p class="fs-12 text-muted mb-1">{{ scale.description }}</p>
-                    {% endif %}
-                    {% if scale.instructions %}
-                    <p class="fs-11 text-muted mb-0"><strong>Como pontuar:</strong> {{ scale.instructions }}</p>
-                    {% endif %}
+        {% if scale_values %}
+        <ul class="list-unstyled mb-0 nd-escalas-aplicadas">
+            {% for scale in scales %}{% with finding=scale_values|nd_get:scale.code %}{% if finding %}
+            <li class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="min-w-0">
+                    <span class="fw-semibold text-dark">{{ scale.name }}</span>
+                    {% if scale.area %}<span class="badge bg-light text-muted fw-normal ms-1">{{ scale.area|nd_rotulo_area }}</span>{% endif %}
+                    <span class="d-block fs-12 text-primary fw-semibold">{{ finding.qualifier|default:"—" }}</span>
+                    {% with anterior=scale_historico|nd_get:scale.code %}{% if anterior %}
+                    <span class="d-block fs-11 text-muted">Anterior: {{ anterior.qualifier|default:"—" }} em {{ anterior.encounter.occurred_at|date:"d/m/Y" }}</span>
+                    {% endif %}{% endwith %}
                 </div>
-                <div class="text-end flex-shrink-0">
-                    <span class="badge bg-soft-primary text-primary fs-13" data-nd-total>—</span>
-                    <span class="d-block fs-10 text-muted" data-nd-band></span>
-                    <span class="d-block fs-10 text-muted">
-                        {% if scale.higher_is_worse %}maior = pior{% else %}maior = melhor{% endif %}
-                    </span>
+                <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#nd-escalas"
+                        data-nd-escala-abrir="scale-{{ scale.code }}">{% if exam_readonly %}Ver{% else %}Revisar{% endif %}</button>
+            </li>
+            {% endif %}{% endwith %}{% endfor %}
+            {% for finding in scales_retiradas %}
+            <li class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="min-w-0">
+                    <span class="fw-semibold text-dark">{{ finding.value_json.name|default:finding.item_code }}</span>
+                    <span class="d-block fs-12 text-primary fw-semibold">{{ finding.qualifier|default:"—" }}</span>
+                    <span class="d-block fs-11 text-muted">Escala retirada do catálogo por direitos autorais; o registro foi mantido.</span>
                 </div>
-            </div>
-
-            <div class="row g-3">
-                {% for item in scale.items.all %}
-                <div class="col-lg-6">
-                    <label class="form-label fw-semibold fs-12" for="escala__{{ scale.code }}__{{ item.code }}">
-                        {{ item.label }}
-                    </label>
-                    <select class="form-select form-select-sm" data-nd-scale-item
-                            data-nd-group="{{ item.score_group|default:item.code }}"
-                            id="escala__{{ scale.code }}__{{ item.code }}"
-                            name="escala__{{ scale.code }}__{{ item.code }}"
-                            {% if exam_readonly %}disabled{% endif %}>
-                        <option value="">Não avaliado</option>
-                        {% with current=finding|nd_scale_value:item.code %}
-                        {% for option in item.options %}
-                        <option value="{{ option.value }}"
-                                {% if current == option.value|stringformat:"s" %}selected{% endif %}>{{ option.label }}</option>
-                        {% endfor %}
-                        {% endwith %}
-                    </select>
-                    {% if item.help_text %}
-                    <span class="d-block fs-10 text-muted mt-1">{{ item.help_text }}</span>
-                    {% endif %}
-                </div>
-                {% endfor %}
-            </div>
-
-            <div class="mt-3">
-                <label class="form-label fw-semibold fs-12" for="escala__{{ scale.code }}__nota">Observação</label>
-                <input type="text" class="form-control form-control-sm" id="escala__{{ scale.code }}__nota"
-                       name="escala__{{ scale.code }}__nota" value="{{ finding.note|default:'' }}"
-                       placeholder="Limitação do exame, contexto da aplicação…"
-                       {% if exam_readonly %}disabled{% endif %}>
-            </div>
-
-            {% if scale.source_note %}
-            <p class="fs-10 text-muted mt-3 mb-0">Referência: {{ scale.source_note }}</p>
-            {% endif %}
-
-            {% if not exam_readonly %}
-            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-                <button type="submit" class="btn btn-primary btn-sm" data-nd-busy>Salvar escala</button>
-                <button type="button" class="btn btn-light btn-sm" data-nd-scale-close>Fechar</button>
-                <span class="fs-11 text-muted">
-                    Enviar sem nenhum item marcado remove esta escala do atendimento.
-                </span>
-            </div>
-            {% else %}
-            <div class="mt-3">
-                <button type="button" class="btn btn-light btn-sm" data-nd-scale-close>Fechar</button>
-            </div>
-            {% endif %}
-        </form>
-        {% endwith %}
-        {% empty %}
-        <p class="text-muted fs-13 mb-0">Nenhuma escala cadastrada nesta organização.</p>
-        {% endfor %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted fs-13 mb-0">
+            {% if scales %}Nenhuma escala aplicada neste atendimento.
+            {% if not exam_readonly %}Use <strong>Aplicar escala</strong> para escolher por subárea ou buscar pelo nome; o resultado entra no gráfico de evolução do paciente.{% endif %}
+            {% else %}Nenhuma escala cadastrada nesta organização.{% endif %}
+        </p>
+        {% endif %}
     </div>
 </div>
+
+{% if scales %}
+<div class="modal fade nd-gaveta-escalas" id="nd-escalas" tabindex="-1" aria-labelledby="nd-escalas-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="min-w-0">
+                    <h5 class="modal-title" id="nd-escalas-titulo">Escalas clínicas</h5>
+                    <span class="fs-11 text-muted">{{ encounter.patient.full_name }}</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                {# ------------------------------------------------ catálogo #}
+                <div data-nd-catalogo>
+                    <div class="nd-escala-busca mb-3">
+                        <input type="search" class="form-control" id="scale-picker" autocomplete="off"
+                               placeholder="Buscar escala pelo nome ou sigla (ex.: SARA, EDSS, CHA₂DS₂)"
+                               aria-label="Buscar escala pelo nome ou sigla" data-nd-escala-busca>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-3" role="group" aria-label="Filtrar por subárea">
+                        <button type="button" class="btn btn-sm btn-primary nd-area-filtro" data-nd-area="" aria-pressed="true">Todas</button>
+                        {% for rotulo, area, lista in scale_areas %}
+                        <button type="button" class="btn btn-sm btn-light nd-area-filtro" data-nd-area="{{ area }}" aria-pressed="false">{{ rotulo }}</button>
+                        {% endfor %}
+                    </div>
+                    {% for rotulo, area, lista in scale_areas %}
+                    <section class="mb-3" data-nd-area-grupo="{{ area }}">
+                        <h6 class="nd-area-titulo">{{ rotulo }}</h6>
+                        <div class="nd-escala-grade">
+                            {% for scale in lista %}
+                            {% with finding=scale_values|nd_get:scale.code anterior=scale_historico|nd_get:scale.code %}
+                            <button type="button" class="nd-escala-cartao" data-nd-escala-abrir="scale-{{ scale.code }}"
+                                    data-nd-busca="{{ scale.name|lower }} {{ scale.code }} {{ scale.description|lower }}">
+                                <span class="nd-escala-cartao-nome">{{ scale.name }}</span>
+                                {% if scale.description %}<span class="nd-escala-cartao-desc">{{ scale.description }}</span>{% endif %}
+                                <span class="d-flex flex-wrap gap-1 mt-auto">
+                                    {% if finding %}<span class="badge bg-soft-success text-success">Aplicada: {{ finding.qualifier|truncatechars:40 }}</span>
+                                    {% elif anterior %}<span class="badge bg-soft-primary text-primary">Anterior: {{ anterior.qualifier|truncatechars:34 }}</span>{% endif %}
+                                    {% if not scale.seguimento %}<span class="badge bg-light text-muted fw-normal">Decisão pontual</span>{% endif %}
+                                </span>
+                            </button>
+                            {% endwith %}
+                            {% endfor %}
+                        </div>
+                    </section>
+                    {% endfor %}
+                    <p class="fs-12 text-muted mb-0" data-nd-escala-vazio hidden>Nenhuma escala com esse nome.</p>
+                </div>
+
+                {# --------------------------------------------- formulários #}
+                {% for scale in scales %}
+                {% with finding=scale_values|nd_get:scale.code anterior=scale_historico|nd_get:scale.code %}
+                <form method="post" action="{% url 'clinical:record-scale' encounter.id scale.code %}"
+                      class="nd-scale-form" id="scale-{{ scale.code }}" hidden
+                      data-nd-save-encounter-before-submit
+                      data-nd-scale="{{ scale.code }}"
+                      data-nd-max="{{ scale.max_score|default_if_none:'' }}"
+                      data-nd-calculo="{{ scale.calculo }}"
+                      data-nd-principal="{{ scale.primary_item }}"
+                      data-nd-dominios="{{ scale.domains|nd_json }}"
+                      data-nd-bands="{{ scale.bands|nd_json }}">
+                    {% csrf_token %}
+                    <button type="button" class="btn btn-link btn-sm px-0 mb-2" data-nd-escala-voltar>← Todas as escalas</button>
+                    <div class="mb-3">
+                        <h5 class="fw-bold text-dark mb-1">{{ scale.name }}</h5>
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            {% if scale.area %}<span class="badge bg-light text-muted fw-normal">{{ scale.area|nd_rotulo_area }}</span>{% endif %}
+                            {% if scale.min_score is not None and scale.max_score is not None %}<span class="badge bg-light text-muted fw-normal">{{ scale.min_score }}–{{ scale.max_score }} pontos</span>{% endif %}
+                            <span class="badge bg-light text-muted fw-normal">{% if scale.higher_is_worse %}maior = pior{% else %}maior = melhor{% endif %}</span>
+                        </div>
+                        {% if scale.description %}<p class="fs-13 text-muted mb-2">{{ scale.description }}</p>{% endif %}
+                        {% if scale.aviso %}<div class="alert alert-soft-warning fs-12 py-2 mb-2">{{ scale.aviso }}</div>{% endif %}
+                        {% if scale.instructions %}
+                        <details class="nd-escala-instrucoes fs-12 mb-2">
+                            <summary>Como aplicar e pontuar</summary>
+                            <p class="mb-0 mt-2">{{ scale.instructions|linebreaksbr }}</p>
+                        </details>
+                        {% endif %}
+                        {% if anterior %}
+                        <p class="fs-12 mb-0"><span class="text-muted">Aplicação anterior ({{ anterior.encounter.occurred_at|date:"d/m/Y" }}):</span> <strong>{{ anterior.qualifier|default:"—" }}</strong></p>
+                        {% endif %}
+                        {% with versao=finding.value_json.versao %}
+                        {% if finding and versao and versao != scale.version or finding and not versao and scale.version > 1 %}
+                        <div class="alert alert-soft-primary fs-12 py-2 mt-2 mb-0">
+                            Este registro foi feito com uma versão anterior da escala. O resultado gravado não muda;
+                            os textos das opções abaixo são os da versão atual.
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+
+                    {% for item in scale.items.all %}
+                    {% if item.section %}{% ifchanged item.section %}<h6 class="nd-escala-secao">{{ item.section }}</h6>{% endifchanged %}{% endif %}
+                    {% with current=finding|nd_scale_value:item.code campo="escala__"|add:scale.code|add:"__"|add:item.code %}
+                    <fieldset class="nd-item" data-nd-item="{{ item.code }}"
+                              data-nd-group="{{ item.score_group|default:item.code }}"
+                              data-nd-dominio="{{ item.domain }}"
+                              data-nd-exclusivo="{{ item.exclusive_group }}"
+                              {% if item.sem_pontos %}data-nd-sem-pontos{% endif %}>
+                        <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                            <legend class="nd-item-titulo">{{ item.label }}</legend>
+                            {% if not exam_readonly %}<button type="button" class="btn btn-link btn-sm p-0 fs-11 text-muted" data-nd-item-limpar>Limpar</button>{% endif %}
+                        </div>
+                        {% if item.help_text %}<p class="fs-11 text-muted mb-2">{{ item.help_text }}</p>{% endif %}
+                        {% if item.kind == 'numero' %}
+                        <div class="nd-item-numero">
+                            <input type="number" class="form-control" data-nd-scale-item
+                                   id="{{ campo }}" name="{{ campo }}" value="{{ current }}"
+                                   {% if item.min_value is not None %}min="{{ item.min_value|floatformat:'-2' }}"{% endif %}
+                                   {% if item.max_value is not None %}max="{{ item.max_value|floatformat:'-2' }}"{% endif %}
+                                   step="any" inputmode="decimal" aria-label="{{ item.label }}"
+                                   {% if exam_readonly %}disabled{% endif %}>
+                            {% if item.min_value is not None and item.max_value is not None %}<span class="fs-11 text-muted">de {{ item.min_value|floatformat:'-2' }} a {{ item.max_value|floatformat:'-2' }}</span>{% endif %}
+                        </div>
+                        {% else %}
+                        <div class="nd-opcoes">
+                            {% for option in item.options %}{% with partes=option|nd_opcao_partes %}
+                            <input class="nd-opcao-input" type="radio" data-nd-scale-item
+                                   id="{{ campo }}__{{ forloop.counter }}" name="{{ campo }}" value="{{ option.value }}"
+                                   {% if current == option.value|stringformat:"s" %}checked{% endif %}
+                                   {% if exam_readonly %}disabled{% endif %}>
+                            <label class="nd-opcao" for="{{ campo }}__{{ forloop.counter }}">
+                                <span class="nd-opcao-valor">{{ partes.selo }}</span>
+                                <span class="nd-opcao-texto">{{ partes.texto }}</span>
+                            </label>
+                            {% endwith %}{% endfor %}
+                        </div>
+                        {% endif %}
+                    </fieldset>
+                    {% endwith %}
+                    {% endfor %}
+
+                    {% if scale.calculo == 'edss' %}
+                    <div class="nd-escala-sugestao" data-nd-edss-sugestao data-nd-url="{% url 'clinical:edss-sugestao' %}" aria-live="polite">
+                        <span class="fs-11 text-muted d-block">Sugestão pelo formulário de Kurtzke — o passo registrado é o que você escolher</span>
+                        <span class="d-block fw-semibold text-dark" data-nd-edss-texto>Preencha os sistemas funcionais e a deambulação.</span>
+                        <span class="d-block fs-11 text-muted" data-nd-edss-regra></span>
+                        <ul class="fs-11 text-warning mb-0 ps-3" data-nd-edss-alertas></ul>
+                        {% if not exam_readonly %}<button type="button" class="btn btn-sm btn-outline-primary mt-2" data-nd-edss-usar hidden>Usar este passo</button>{% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="mt-3">
+                        <label class="form-label fw-semibold fs-12" for="escala__{{ scale.code }}__nota">Observação</label>
+                        <input type="text" class="form-control form-control-sm" id="escala__{{ scale.code }}__nota"
+                               name="escala__{{ scale.code }}__nota" value="{{ finding.note|default:'' }}"
+                               placeholder="Limitação do exame, contexto da aplicação…"
+                               {% if exam_readonly %}disabled{% endif %}>
+                    </div>
+                    {% if scale.source_note %}<p class="fs-10 text-muted mt-3 mb-0">Referência: {{ scale.source_note }}{% if scale.band_source %} · Faixas: {{ scale.band_source }}{% endif %}</p>{% endif %}
+
+                    <div class="nd-escala-rodape">
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <div>
+                                <span class="fs-11 text-muted d-block">{% if scale.calculo == 'soma' %}Total{% elif scale.calculo == 'edss' %}Passo da EDSS{% else %}Subteste principal{% endif %}</span>
+                                <span class="nd-escala-total" data-nd-total>—</span>
+                            </div>
+                            <div class="flex-grow-1 min-w-0">
+                                <span class="d-block fs-12 fw-semibold text-dark" data-nd-band></span>
+                                <span class="d-block fs-11 text-muted" data-nd-dominios-saida></span>
+                                <div class="progress mt-1" style="height:4px" aria-hidden="true"><div class="progress-bar" data-nd-progresso style="width:0%"></div></div>
+                                <span class="fs-11 text-muted" data-nd-progresso-texto></span>
+                            </div>
+                            {% if not exam_readonly %}
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="submit" class="btn btn-primary btn-sm" data-nd-busy>Salvar escala</button>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% if not exam_readonly %}<span class="d-block fs-10 text-muted mt-1">Salvar sem nenhum item marcado remove esta escala do atendimento.</span>{% endif %}
+                    </div>
+                </form>
+                {% endwith %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}

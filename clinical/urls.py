@@ -36,6 +36,7 @@ urlpatterns = [
         '<uuid:encounter_id>/escala/<slug:code>/',
         views.ScaleRecordView.as_view(), name='record-scale',
     ),
+    path('escalas/edss/sugestao/', views.EdssSugestaoView.as_view(), name='edss-sugestao'),
     path(
         '<uuid:encounter_id>/achados/<uuid:finding_id>/remover/',
         views.FindingDeleteView.as_view(), name='delete-finding',

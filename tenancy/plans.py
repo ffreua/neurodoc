@@ -185,7 +185,7 @@ PLANS = {
                    'agenda. Comece hoje, sem falar com ninguém.',
         'features': [
             'Gestão completa da agenda, do prontuário e do financeiro',
-            'Roteiro de exame neurológico com 387 itens e as 14 escalas',
+            'Roteiro de exame neurológico com 387 itens e as escalas clínicas por subárea',
             'Receita e laudo assinados, receita controlada no SNCR e LME',
             'Portal do paciente e lembrete pelo WhatsApp da clínica',
             'Avisos por e-mail, pelo NeuroDoc ou pelo servidor da sua clínica',

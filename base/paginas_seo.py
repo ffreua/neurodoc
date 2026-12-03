@@ -9,7 +9,7 @@ planos.
 
 **O que nenhuma delas pode fazer: prometer o que o produto não faz.** Toda
 frase descreve um recurso que existe e está nos roteiros de `checks/`: as
-catorze escalas pelo nome (`exams/data/escalas.yaml`), a agenda de EEG, ENMG
+escalas pelo nome (só as ativas de `exams/data/escalas.yaml`), a agenda de EEG, ENMG
 e polissonografia, a receita do SNCR, o portal, o WhatsApp da recepção — que
 **abre** a conversa com a mensagem pronta, e não envia sozinho. Sem
 depoimento, sem número de clientes, sem nota: num produto de saúde isso é
@@ -28,6 +28,8 @@ e o `llms.txt`.
 Limites que `check_seo` cobra de toda página do sitemap: título até 70
 caracteres, descrição entre 70 e 175.
 """
+from .content import ESCALAS_POR_AREA, escalas_total
+
 
 #: Áreas da neurologia: `/neurologia/<slug>/`.
 AREAS = [
@@ -126,25 +128,26 @@ AREAS = [
     {
         'slug': 'demencias',
         'nome': 'Demências e cognição',
-        'titulo': 'Prontuário para demências com MEEM e Pfeffer | NeuroDoc',
-        'descricao': 'Prontuário eletrônico para neurologia cognitiva: MEEM e questionário de '
-                     'Pfeffer calculados, evolução em gráfico e relatório para a família.',
+        'titulo': 'Prontuário para demências e neurologia cognitiva | NeuroDoc',
+        'descricao': 'Prontuário eletrônico para neurologia cognitiva: Barthel e GDS-15 calculados, '
+                     'evolução em gráfico e relatório para a família.',
         'h1': 'Prontuário eletrônico para demências e neurologia cognitiva',
-        'chamada': 'O MEEM de cada retorno numa linha só, e o relatório para a família '
+        'chamada': 'A funcionalidade e o humor de cada retorno numa linha só, e o relatório para a família '
                    'redigido em minutos — revisado e assinado por você.',
         'intro': [
-            'O mini-exame do estado mental (MEEM) e o questionário de Pfeffer são aplicados '
-            'no atendimento, com o escore calculado. A tela de evolução mostra a série em '
+            'O índice de Barthel, para as atividades de vida diária, e a escala de depressão '
+            'geriátrica (GDS-15) são aplicados no atendimento, com o escore calculado. '
+            'A tela de evolução mostra a série em '
             'gráfico, e a comparação entre os retornos deixa de depender de memória.',
             'No plano Completo, a inteligência artificial redige o relatório para o paciente '
             'e a família a partir do prontuário, sem nome nem documento no texto que sai. '
             'Você edita, aprova e assina; nada entra sem a sua revisão.',
         ],
         'destaques': [
-            ('MEEM e Pfeffer', 'Escore e interpretação calculados no atendimento.'),
+            ('Barthel e GDS-15', 'Funcionalidade e humor com o escore calculado.'),
             ('Evolução em gráfico', 'Cada aplicação na série do paciente.'),
             ('Relatório pela IA', 'Para a família, revisado e assinado pelo médico.'),
-            ('Funcionalidade com Barthel', 'Atividades de vida diária na mesma ficha.'),
+            ('PHQ-9 e GAD-7', 'Depressão e ansiedade no mesmo atendimento.'),
         ],
         'perguntas': [
             ('A IA escreve o relatório sozinha?',
@@ -156,22 +159,22 @@ AREAS = [
     {
         'slug': 'neuromuscular',
         'nome': 'Doenças neuromusculares',
-        'titulo': 'Prontuário para ELA e miastenia: ALSFRS-R e MG-ADL | NeuroDoc',
-        'descricao': 'Prontuário eletrônico para doenças neuromusculares: ALSFRS-R e MG-ADL '
+        'titulo': 'Prontuário para ELA e neuromuscular: ALSFRS-R e MRC | NeuroDoc',
+        'descricao': 'Prontuário eletrônico para doenças neuromusculares: ALSFRS-R e escore MRC '
                      'calculadas, agenda de ENMG por equipamento e evolução em gráfico.',
-        'h1': 'Prontuário eletrônico para ELA, miastenia e doenças neuromusculares',
-        'chamada': 'ALSFRS-R e MG-ADL a cada retorno, a ENMG na agenda do aparelho e a '
+        'h1': 'Prontuário eletrônico para ELA e doenças neuromusculares',
+        'chamada': 'ALSFRS-R e força pelo MRC a cada retorno, a ENMG na agenda do aparelho e a '
                    'evolução numa curva que fala por si.',
         'intro': [
-            'A escala funcional da ELA revisada (ALSFRS-R) e a MG-ADL, para miastenia gravis, '
-            'são aplicadas no atendimento com o escore calculado, e cada aplicação entra na '
-            'série do paciente.',
+            'A escala funcional da ELA revisada (ALSFRS-R), com os quatro domínios, e o escore '
+            'de força do MRC são aplicados no atendimento com o escore calculado, e cada '
+            'aplicação entra na série do paciente.',
             'No plano Completo, a eletroneuromiografia tem agenda própria por equipamento, '
             'separada da dos médicos e sem ocupar vaga de médico; o exame realizado vira '
             'cobrança quando há honorário cadastrado, e a guia TISS sai dele.',
         ],
         'destaques': [
-            ('ALSFRS-R e MG-ADL', 'Escore calculado e guardado a cada retorno.'),
+            ('ALSFRS-R e MRC', 'Escore calculado e guardado a cada retorno.'),
             ('Agenda de ENMG', 'Por equipamento, sem sobreposição.'),
             ('Guia TISS do exame', 'SP/SADT a partir da reserva realizada.'),
             ('Gráfico de evolução', 'A funcionalidade em curva ao longo do tempo.'),
@@ -187,21 +190,20 @@ AREAS = [
         'slug': 'sono',
         'nome': 'Medicina do sono',
         'titulo': 'Prontuário para medicina do sono e polissonografia | NeuroDoc',
-        'descricao': 'Prontuário eletrônico para o sono: escala de Epworth calculada e agenda de '
-                     'polissonografia que atravessa a noite como um exame só. Comece grátis.',
+        'descricao': 'Prontuário eletrônico para o sono: agenda de polissonografia que atravessa a '
+                     'noite como um exame só, lembrete na véspera e guia TISS. Comece grátis.',
         'h1': 'Prontuário eletrônico para medicina do sono',
-        'chamada': 'A polissonografia das 21h às 7h é um exame só, numa linha só da agenda. '
-                   'E a Epworth sai calculada em segundos.',
+        'chamada': 'A polissonografia das 21h às 7h é um exame só, numa linha só da agenda.',
         'intro': [
-            'A escala de sonolência de Epworth é aplicada dentro do atendimento, com o escore '
-            'e a faixa calculados, e entra na série do paciente.',
+            'A consulta do sono é registrada no prontuário estruturado ou em texto livre, com a '
+            'consulta anterior ao lado para revisar.',
             'No plano Completo, a polissonografia tem agenda por equipamento que atravessa a '
             'meia-noite sem quebrar o exame em dois. O aparelho nunca recebe dois pacientes, '
             'o paciente recebe o lembrete na véspera, e o exame realizado vira cobrança '
             'quando há honorário para ele.',
         ],
         'destaques': [
-            ('Epworth calculada', 'Escore e interpretação no atendimento.'),
+            ('Consulta anterior ao lado', 'Revise e aceite o que continua valendo.'),
             ('Agenda noturna', 'A polissonografia da noite inteira, sem dividir o exame.'),
             ('Lembrete na véspera', 'O paciente avisado antes do exame.'),
             ('Guia TISS do exame', 'SP/SADT a partir da reserva realizada.'),
@@ -218,7 +220,7 @@ AREAS = [
         'nome': 'Neurocirurgia',
         'titulo': 'Prontuário para neurocirurgia com pedido de cirurgia TUSS | NeuroDoc',
         'descricao': 'Prontuário eletrônico para neurocirurgiões: solicitação de cirurgia com '
-                     'procedimentos TUSS e materiais, Glasgow e FOUR, guias TISS e laudos assinados.',
+                     'procedimentos TUSS e materiais, Glasgow e Rankin, guias TISS e laudos assinados.',
         'h1': 'Prontuário eletrônico para neurocirurgia',
         'chamada': 'Do ambulatório à solicitação de cirurgia com procedimentos TUSS e '
                    'materiais — e a guia do convênio pronta para o lote.',
@@ -226,13 +228,13 @@ AREAS = [
             'A solicitação de cirurgia sai de modelos seus, com os procedimentos da TUSS e os '
             'materiais, direto da conduta do atendimento. O documento vai para os anexos, '
             'assinado com o seu certificado e verificável por QR.',
-            'A escala de coma de Glasgow e a escala FOUR ficam à mão no atendimento. No plano '
+            'A escala de coma de Glasgow e a de Rankin modificada ficam à mão no atendimento. No plano '
             'Completo, as guias de Consulta e SP/SADT nascem com o convênio, a carteira e os '
             'profissionais que o sistema já conhece, e o lote sai em XML no padrão da ANS.',
         ],
         'destaques': [
             ('Solicitação de cirurgia', 'Procedimentos TUSS e materiais, a partir de modelos seus.'),
-            ('Glasgow e FOUR', 'Escore calculado no atendimento.'),
+            ('Glasgow e Rankin', 'Escore calculado no atendimento.'),
             ('Guias TISS', 'Consulta e SP/SADT, com lote em XML validado.'),
             ('Documento assinado', 'PAdES com o seu certificado e verificação por QR.'),
         ],
@@ -246,24 +248,24 @@ AREAS = [
     {
         'slug': 'neurointensivismo',
         'nome': 'Neurointensivismo e urgência',
-        'titulo': 'Prontuário neurológico com Glasgow, FOUR e RASS | NeuroDoc',
-        'descricao': 'Escala de coma de Glasgow, FOUR e RASS calculadas no atendimento, exame '
-                     'neurológico estruturado e NIHSS para a neurologia de urgência.',
-        'h1': 'Escalas de Glasgow, FOUR e RASS no prontuário neurológico',
-        'chamada': 'Nível de consciência, sedação e déficit focal registrados em segundos, '
+        'titulo': 'Prontuário neurológico com Glasgow e NIHSS | NeuroDoc',
+        'descricao': 'Escala de coma de Glasgow e NIHSS calculadas no atendimento, exame '
+                     'neurológico estruturado e Rankin para a neurologia de urgência.',
+        'h1': 'Escalas de Glasgow e NIHSS no prontuário neurológico',
+        'chamada': 'Nível de consciência e déficit focal registrados em segundos, '
                    'com o escore calculado e guardado.',
         'intro': [
-            'A escala de coma de Glasgow, a FOUR e a escala de agitação e sedação de Richmond '
-            '(RASS) são aplicadas dentro do atendimento, com o escore e a interpretação '
-            'calculados. A NIHSS está na mesma lista, para o déficit focal.',
+            'A escala de coma de Glasgow e a NIHSS, para o déficit focal, são aplicadas dentro '
+            'do atendimento, com o escore calculado. A Rankin modificada e o ABCD², depois '
+            'de um AIT, estão na mesma gaveta.',
             'O exame neurológico estruturado registra pares cranianos, motricidade e '
             'reflexos por eixo, e o achado anormal fica destacado no registro, em vez de '
             'perdido num parágrafo.',
         ],
         'destaques': [
-            ('Glasgow e FOUR', 'Nível de consciência com o escore calculado.'),
-            ('RASS', 'Agitação e sedação no mesmo atendimento.'),
+            ('Glasgow', 'Nível de consciência com o escore calculado.'),
             ('NIHSS', 'O déficit focal quantificado.'),
+            ('Rankin e ABCD²', 'Incapacidade e risco depois de um AIT.'),
             ('Exame por eixo', 'O achado anormal em destaque.'),
         ],
         'perguntas': [
@@ -470,29 +472,32 @@ RECURSOS = [
     {
         'slug': 'escalas-neurologicas',
         'nome': 'Escalas neurológicas',
-        'titulo': '14 escalas neurológicas com cálculo automático | NeuroDoc',
-        'descricao': 'NIHSS, Glasgow, Rankin, Hoehn e Yahr, MEEM, ALSFRS-R, SARA, Epworth e mais: '
-                     'escore calculado no prontuário e evolução em gráfico.',
-        'h1': 'Catorze escalas neurológicas com cálculo automático',
-        'chamada': 'O escore e a interpretação saem calculados, e a série do paciente vira '
-                   'gráfico. Sem calculadora, sem planilha, sem procurar número em texto antigo.',
+        'titulo': f'{escalas_total()} escalas neurológicas por subárea, com cálculo | NeuroDoc',
+        'descricao': 'NIHSS, EDSS, ALSFRS-R, SARA, Fahn-Tolosa-Marín, CHA₂DS₂-VASc, HAS-BLED e mais, '
+                     'por subárea: escore calculado no prontuário e evolução em gráfico.',
+        'h1': f'{escalas_total()} escalas neurológicas, por subárea, com cálculo automático',
+        'chamada': 'Cada opção com a descrição do nível, o total na hora e a série do paciente '
+                   'em gráfico. Sem calculadora, sem planilha, sem procurar número em texto antigo.',
         'intro': [
-            'Glasgow, FOUR, RASS, MEEM, Epworth, Barthel, Rankin modificada, NIHSS, SARA, '
-            'ALSFRS-R, MG-ADL, Pfeffer, Ashworth modificada e Hoehn e Yahr — aplicadas dentro '
-            'do atendimento, com o escore e a faixa de interpretação calculados.',
-            'Funcionam no prontuário estruturado e no de texto livre, e cada aplicação entra '
-            'na mesma série. A tela de evolução desenha a curva com o tempo na escala certa, '
-            'e a aplicação incompleta fica fora da linha.',
+            'Organizadas por subárea — vascular, distúrbios do movimento, ataxia, '
+            'neuromuscular e ELA, neuroimunologia, consciência, funcional e humor —, numa '
+            'gaveta com busca. Cada item mostra as opções lado a lado, com o texto de cada '
+            'nível, e o total aparece enquanto você pontua.',
+            'A EDSS sugere o passo pelo formulário de Kurtzke a partir dos sistemas '
+            'funcionais e da deambulação, e quem decide é você. O registro guarda a versão '
+            'da escala e o texto da opção escolhida, e o gráfico de evolução diz se subir é '
+            'melhor ou pior — no prontuário estruturado e no de texto livre.',
         ],
         'destaques': [
-            ('Catorze escalas', 'Do pronto atendimento ao ambulatório de subespecialidade.'),
-            ('Escore automático', 'Pontuação e interpretação sem conta de cabeça.'),
-            ('Gráfico de evolução', 'A série do paciente em curva, na data real.'),
-            ('Estruturado ou texto livre', 'As escalas valem nos dois tipos de atendimento.'),
+            (f'{escalas_total()} escalas', 'Por subárea, do AVC ao tremor e à ELA.'),
+            ('Total ao vivo', 'Opções com a descrição do nível, sem conta de cabeça.'),
+            ('Gráfico de evolução', 'A série do paciente na data real, com a direção certa.'),
+            ('Registro que não muda', 'Versão da escala e texto da opção guardados.'),
         ],
         'perguntas': [
             ('Quais escalas o NeuroDoc tem?',
-             'Glasgow, FOUR, RASS, MEEM, Epworth, Barthel, Rankin modificada, NIHSS, SARA, ALSFRS-R, MG-ADL, Pfeffer, Ashworth modificada e Hoehn e Yahr.'),
+             '; '.join(f"{area}: {', '.join(nome for _c, nome in lista)}"
+                       for area, lista in ESCALAS_POR_AREA) + '.'),
             ('Preciso usar o prontuário estruturado para ter as escalas?',
              'Não. Elas funcionam também no atendimento em texto livre.'),
         ],

@@ -5,7 +5,23 @@ O nome do campo é `no__<caminho>__<lado>` e a observação é o mesmo nome com
 {% load nd %}
 {% with name=node|nd_exam_field:side %}
 
-{% if node.node_type == 'scale' %}
+{% if node.node_type == 'scale' and not node.scale.active %}
+{% comment %}Escala retirada do catálogo (direitos autorais, `docs/specs/2026-12-03-escalas.md`):
+não se aplica de novo, mas o que já foi registrado continua no prontuário. Os
+valores voltam em campos ocultos porque `save_axis` apaga o achado do eixo que
+chega vazio — esconder o formulário apagaria o MEEM antigo no próximo salvar.{% endcomment %}
+<div class="border rounded-3 p-2 bg-light fs-12 text-muted">
+    {% if finding %}
+    Registrado: <strong class="text-dark">{{ finding.qualifier|default:"—" }}</strong>
+    {% for item in node.scale.items.all %}{% with valor=finding.value_json.scores|nd_get:item.code %}{% if valor != '' and valor is not None %}
+    <input type="hidden" name="{{ name }}__{{ item.code }}" value="{{ valor }}">{% endif %}{% endwith %}{% endfor %}
+    <span class="d-block fs-11">Escala retirada do catálogo por direitos autorais; o registro antigo foi mantido.</span>
+    {% else %}
+    Escala retirada do catálogo por direitos autorais.
+    {% endif %}
+</div>
+
+{% elif node.node_type == 'scale' %}
 <div class="border rounded-3 p-2 bg-white">
     <div class="row g-2">
         {% for item in node.scale.items.all %}

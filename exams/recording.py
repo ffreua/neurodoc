@@ -110,42 +110,96 @@ def _e_opcao(item, raw):
     return valor in validos
 
 
+def _numero_do_item(item, raw):
+    """Valor de um item numérico, dentro dos limites declarados, ou recusa."""
+    try:
+        numero = float(str(raw).replace(',', '.'))
+    except ValueError:
+        raise ValorInvalido(f'"{item.label}": informe um número.') from None
+    if not math.isfinite(numero):
+        raise ValorInvalido(f'"{item.label}": informe um número.')
+    if item.min_value is not None and numero < float(item.min_value):
+        raise ValorInvalido(f'"{item.label}": o mínimo é {item.min_value:g}.')
+    if item.max_value is not None and numero > float(item.max_value):
+        raise ValorInvalido(f'"{item.label}": o máximo é {item.max_value:g}.')
+    return numero
+
+
+def _rotulo_escolhido(item, raw):
+    """O texto da opção escolhida, para o registro guardar o que a tela disse."""
+    for opcao in item.options or []:
+        try:
+            if float(opcao.get('value')) == float(str(raw).replace(',', '.')):
+                return str(opcao.get('label', raw))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return str(raw)
+
+
 def extract_scale(scale, data, prefix):
     """Lê os itens de uma escala do POST e pontua. None se nada foi marcado.
 
-    A pontuação vem de `exams.scoring`, que trata itens em média (SARA) e
-    marca a escala como parcial quando falta item — nunca completa o que não
-    foi avaliado.
+    A pontuação vem de `exams.scoring`, que trata itens em média (SARA),
+    alternativas (ALSFRS-R 5a/5b), domínios e escalas sem soma, e marca a
+    escala como parcial quando falta item — nunca completa o que não foi
+    avaliado.
+
+    O registro guarda a **versão** da escala e o **texto de cada opção
+    escolhida** (`rotulos`): corrigir a escala depois não muda o que este
+    atendimento diz (`docs/specs/2026-12-03-escalas.md`).
     """
     from .scoring import render_summary, score
 
     items = list(scale.items.all())
     values = {}
+    rotulos = {}
     for item in items:
         raw = (data.get(f'{prefix}__{item.code}') or '').strip()
-        if raw != '':
-            # Só a pontuação que o item oferece (auditoria de 2026-11-11). Um
-            # "40" num item de 0 a 3 virava "40/24" e entrava no gráfico de
-            # evolução e no que vai à IA; "nan" e "inf" derrubavam a tela.
-            if not _e_opcao(item, raw):
-                raise ValorInvalido(f'"{item.label}": valor fora das opções da escala {scale.name}.')
-            values[item.code] = raw
+        if raw == '':
+            continue
+        if item.kind == 'numero':
+            numero = _numero_do_item(item, raw)
+            values[item.code] = str(int(numero) if numero == int(numero) else numero)
+            continue
+        # Só a pontuação que o item oferece (auditoria de 2026-11-11). Um
+        # "40" num item de 0 a 3 virava "40/24" e entrava no gráfico de
+        # evolução e no que vai à IA; "nan" e "inf" derrubavam a tela.
+        if not _e_opcao(item, raw):
+            raise ValorInvalido(f'"{item.label}": valor fora das opções da escala {scale.name}.')
+        values[item.code] = raw
+        rotulos[item.code] = _rotulo_escolhido(item, raw)
     if not values:
         return None
 
+    alternativas = {}
+    for item in items:
+        if item.exclusive_group and item.code in values:
+            alternativas.setdefault(item.exclusive_group, []).append(item.label)
+    for nomes in alternativas.values():
+        if len(nomes) > 1:
+            raise ValorInvalido('Responda só uma das alternativas: ' + ' ou '.join(f'"{n}"' for n in nomes) + '.')
+
     result = score(scale, items, values)
+    dados = {
+        'scale': scale.code,
+        'versao': scale.version,
+        'scores': values,
+        'rotulos': rotulos,
+        'total': result['total'],
+        'dominios': result['dominios'],
+        'complete': result['complete'],
+        'band': result['band'],
+        'answered': result['answered'],
+        'expected': result['expected'],
+    }
+    if scale.calculo == 'edss':
+        from .edss import sugerir
+
+        dados['sugestao'] = sugerir(values)
     return {
-        'value_json': {
-            'scale': scale.code,
-            'scores': values,
-            'total': result['total'],
-            'complete': result['complete'],
-            'band': result['band'],
-            'answered': result['answered'],
-            'expected': result['expected'],
-        },
+        'value_json': dados,
         'qualifier': render_summary(scale, result, values),
-        'numeric_value': result['total'],
+        'numeric_value': result['principal'],
         'state': ExaminationState.NOT_ASSESSED,
     }
 

@@ -10,14 +10,16 @@
 # exceção se o valor viesse da posição na lista.
 
 - code: glasgow
+  area: consciencia
   name: Escala de coma de Glasgow
   description: >-
     Soma de abertura ocular, resposta verbal e resposta motora. Não pontuar
     um eixo que não pôde ser avaliado (paciente intubado, olho ocluído):
     registre a limitação em vez de somar um valor que não foi medido.
-  source_note: Teasdale & Jennett, 1974
+  source_note: Teasdale G, Jennett B. Lancet. 1974;2:81-84. © Sir Graham Teasdale; uso clínico livre (glasgowcomascale.org)
   min_score: 3
   max_score: 15
+  higher_is_worse: false
   items:
   - code: abertura_ocular
     label: Abertura ocular
@@ -45,6 +47,11 @@
     - {value: 1, label: Ausente}
 
 - code: four
+  area: consciencia
+  # Retirada do catálogo em 2026-12-03 por direitos autorais: © Mayo Foundation; permissão concedida caso a caso.
+  # Decisão da Dra. Karina: só entram escalas livres ou liberadas para uso
+  # clínico individual e não comercial. Registros antigos ficam no prontuário.
+  active: false
   name: Escala FOUR
   description: >-
     Full Outline of UnResponsiveness. Quatro eixos de 0 a 4; avalia tronco
@@ -53,6 +60,7 @@
   source_note: Wijdicks et al., 2005
   min_score: 0
   max_score: 16
+  higher_is_worse: false
   items:
   - code: ocular
     label: Resposta ocular
@@ -88,6 +96,11 @@
     - {value: 0, label: Intubado, respira no ventilador ou apneia}
 
 - code: rass
+  area: consciencia
+  # Retirada do catálogo em 2026-12-03 por direitos autorais: © Virginia Commonwealth University; licenciamento pela VCU.
+  # Decisão da Dra. Karina: só entram escalas livres ou liberadas para uso
+  # clínico individual e não comercial. Registros antigos ficam no prontuário.
+  active: false
   name: Escala de agitação e sedação de Richmond (RASS)
   description: >-
     Eixo único de -5 (não desperta) a +4 (combativo). Não é somatória: o
@@ -111,6 +124,10 @@
     - {value: -5, label: "-5 Não desperta"}
 
 - code: meem
+  area: cognicao
+  # Retirado do catálogo em 2026-12-03: © PAR, licença exigida até para uso
+  # clínico (decisão da Dra. Karina). Registros antigos ficam no prontuário.
+  active: false
   name: Mini-exame do estado mental (MEEM)
   description: >-
     Rastreio cognitivo de 0 a 30 pontos. A nota de corte depende de
@@ -118,6 +135,7 @@
   source_note: Folstein et al., 1975; versão brasileira de Brucki et al., 2003
   min_score: 0
   max_score: 30
+  higher_is_worse: false
   items:
   - code: orientacao_temporal
     label: Orientação temporal
@@ -186,6 +204,11 @@
 # ---------------------------------------------------------------------
 
 - code: epworth
+  area: sono
+  # Retirada do catálogo em 2026-12-03 por direitos autorais: © M.W. Johns; licenças pela Mapi — "a licence is required to use these questionnaires, whether or not a licence fee is payable".
+  # Decisão da Dra. Karina: só entram escalas livres ou liberadas para uso
+  # clínico individual e não comercial. Registros antigos ficam no prontuário.
+  active: false
   name: Escala de Sonolência de Epworth (ESS)
   description: >-
     Chance de cochilar em oito situações do cotidiano. Responde o próprio
@@ -211,9 +234,11 @@
   - {code: transito, label: "Ao dirigir, parado alguns minutos no trânsito", options: *ess}
 
 - code: barthel
+  area: funcional
   name: Índice de Barthel
   description: Independência em dez atividades básicas de vida diária.
-  source_note: Mahoney FI, Barthel DW. Md State Med J. 1965;14:61-65
+  source_note: Mahoney FI, Barthel DW. Md State Med J. 1965;14:61-65. Usado com permissão; uso livre para fins não comerciais
+  band_source: Shah S, Vanclay F, Cooper B. J Clin Epidemiol. 1989;42(8):703-709
   min_score: 0
   max_score: 100
   higher_is_worse: false
@@ -236,6 +261,7 @@
   - {code: escadas, label: Subir escadas, options: [{value: 10, label: 10 — Independente}, {value: 5, label: 5 — Com ajuda}, {value: 0, label: 0 — Incapaz}]}
 
 - code: mrs
+  area: vascular
   name: Escala de Rankin modificada (mRS)
   description: Grau global de incapacidade após evento neurológico. Eixo único.
   source_note: van Swieten JC et al. Stroke. 1988;19(5):604-607
@@ -255,9 +281,11 @@
     - {value: 6, label: 6 — Óbito}
 
 - code: nihss
+  area: vascular
   name: NIHSS — National Institutes of Health Stroke Scale
   description: Gravidade do déficit neurológico no AVC agudo.
   source_note: Brott T et al. Stroke. 1989;20(7):864-870
+  band_source: Kwah LK, Diong J. J Physiother. 2014;60(1):61
   min_score: 0
   max_score: 42
   higher_is_worse: true
@@ -285,6 +313,7 @@
   - {code: extincao, label: "11. Extinção e inatenção", options: [{value: 0, label: "0 — Ausente"}, {value: 1, label: "1 — Leve"}, {value: 2, label: "2 — Grave"}]}
 
 - code: sara
+  area: ataxia
   name: SARA — Scale for the Assessment and Rating of Ataxia
   description: >-
     Oito itens de ataxia. Os quatro itens apendiculares são avaliados nos
@@ -347,26 +376,159 @@
 
 - code: alsfrs_r
   name: ALSFRS-R — Escala Funcional da ELA (revisada)
-  description: Doze itens de função bulbar, motora fina, motora grosseira e respiratória.
-  source_note: Cedarbaum JM et al. J Neurol Sci. 1999;169(1-2):13-21
+  area: neuromuscular
+  version: 2
+  description: >-
+    Doze funções em quatro domínios (bulbar, motor fino, motor grosseiro e
+    respiratório), de 4 (normal) a 0. Total de 0 a 48; maior = melhor.
+  instructions: >-
+    Pontue o desempenho habitual atual, com os recursos que o paciente usa.
+    O item 5 tem duas versões: 5a para quem não tem gastrostomia e 5b para
+    quem tem; só uma entra no total. A escala não define faixas de gravidade
+    pelo total.
+  source_note: >-
+    Cedarbaum JM et al. J Neurol Sci. 1999;169(1-2):13-21; texto pela Tabela 1 de
+    Maier A et al. Neurol Res Pract. 2022;4:60. Versão brasileira: Guedes K et al.
+    Arq Neuropsiquiatr. 2010;68(1):44-47. Tradução dos níveis feita pela casa.
   min_score: 0
   max_score: 48
   higher_is_worse: false
+  domains:
+  - {code: bulbar, label: Bulbar, max: 12}
+  - {code: fino, label: Motor fino, max: 12}
+  - {code: grosso, label: Motor grosseiro, max: 12}
+  - {code: respiratorio, label: Respiratório, max: 12}
   items:
-  - {code: fala, label: "1. Fala", options: [{value: 4, label: "4 — Normal"}, {value: 3, label: "3 — Disartria leve, totalmente compreensível"}, {value: 2, label: "2 — Exige repetição ocasional"}, {value: 1, label: "1 — Dificilmente compreensível"}, {value: 0, label: "0 — Sem fala funcional"}]}
-  - {code: salivacao, label: "2. Salivação", options: [{value: 4, label: "4 — Sem sialorreia"}, {value: 3, label: "3 — Hipersalivação ocasional"}, {value: 2, label: "2 — Manobras ou medicação ocasionais"}, {value: 1, label: "1 — Sialorreia persistente"}, {value: 0, label: "0 — Sialorreia contínua e incapacitante"}]}
-  - {code: degluticao, label: "3. Deglutição", options: [{value: 4, label: "4 — Via oral plena"}, {value: 3, label: "3 — Engasgos ocasionais"}, {value: 2, label: "2 — Requer adaptação de consistência"}, {value: 1, label: "1 — Via oral limitada com risco"}, {value: 0, label: "0 — Nutrição enteral exclusiva"}]}
-  - {code: escrita, label: "4. Escrita", options: [{value: 4, label: "4 — Normal"}, {value: 3, label: "3 — Ligeira lentidão ou deformação"}, {value: 2, label: "2 — Por vezes ilegível"}, {value: 1, label: "1 — Sem escrita funcional"}, {value: 0, label: "0 — Não consegue escrever"}]}
-  - {code: talheres, label: "5. Cortar alimentos e manusear talheres", options: [{value: 4, label: "4 — Come sem ajuda"}, {value: 3, label: "3 — Pequena dificuldade ou adaptações"}, {value: 2, label: "2 — Ajuda para cortar; ritmo lento"}, {value: 1, label: "1 — Ajuda significativa"}, {value: 0, label: "0 — Assistência total"}]}
-  - {code: vestir, label: "6. Vestir-se e higiene", options: [{value: 4, label: "4 — Sem ajuda"}, {value: 3, label: "3 — Lentidão ou leve ajuda"}, {value: 2, label: "2 — Ajuda em algumas tarefas"}, {value: 1, label: "1 — Ajuda na maior parte"}, {value: 0, label: "0 — Dependência total"}]}
-  - {code: cama, label: "7. Virar-se na cama", options: [{value: 4, label: "4 — Sem dificuldade"}, {value: 3, label: "3 — Ligeira lentidão"}, {value: 2, label: "2 — Ajuda ocasional"}, {value: 1, label: "1 — Ajuda frequente"}, {value: 0, label: "0 — Dependente"}]}
-  - {code: deambulacao, label: "8. Deambulação", options: [{value: 4, label: "4 — Sem limitações"}, {value: 3, label: "3 — Marcha lenta ou instável, sem dispositivo"}, {value: 2, label: "2 — Necessita apoio ou pausas"}, {value: 1, label: "1 — Apenas com grande apoio"}, {value: 0, label: "0 — Não deambula"}]}
-  - {code: escadas, label: "9. Subir escadas", options: [{value: 4, label: "4 — Sem apoio"}, {value: 3, label: "3 — Devagar, corrimão ocasional"}, {value: 2, label: "2 — Corrimão e pausas"}, {value: 1, label: "1 — Poucos degraus com ajuda"}, {value: 0, label: "0 — Não sobe escadas"}]}
-  - {code: dispneia, label: "10. Dispneia", options: [{value: 4, label: "4 — Ausente"}, {value: 3, label: "3 — A grandes esforços"}, {value: 2, label: "2 — A esforços leves"}, {value: 1, label: "1 — Ao mínimo esforço"}, {value: 0, label: "0 — Ao repouso"}]}
-  - {code: ortopneia, label: "11. Ortopneia", options: [{value: 4, label: "4 — Dorme plano"}, {value: 3, label: "3 — 1 travesseiro extra"}, {value: 2, label: "2 — Cabeceira elevada"}, {value: 1, label: "1 — Sintomas mesmo elevado"}, {value: 0, label: "0 — Não tolera decúbito"}]}
-  - {code: ventilacao, label: "12. Uso de ventilação", options: [{value: 4, label: "4 — Não utiliza"}, {value: 3, label: "3 — VNI noturna intermitente"}, {value: 2, label: "2 — VNI noturna regular"}, {value: 1, label: "1 — VNI diurna parcial"}, {value: 0, label: "0 — VNI contínua ou ventilação invasiva"}]}
+  - code: fala
+    label: "1. Fala"
+    domain: bulbar
+    section: Bulbar
+    options:
+    - {value: 4, label: "4 — Processo normal da fala"}
+    - {value: 3, label: "3 — Distúrbio da fala detectável"}
+    - {value: 2, label: "2 — Inteligível com repetição"}
+    - {value: 1, label: "1 — Fala combinada com comunicação não vocal"}
+    - {value: 0, label: "0 — Perda da fala útil"}
+  - code: salivacao
+    label: "2. Salivação"
+    domain: bulbar
+    options:
+    - {value: 4, label: "4 — Normal"}
+    - {value: 3, label: "3 — Excesso leve, mas definido, de saliva na boca; pode haver baba noturna"}
+    - {value: 2, label: "2 — Saliva moderadamente excessiva; pode haver baba mínima"}
+    - {value: 1, label: "1 — Excesso acentuado de saliva, com alguma baba"}
+    - {value: 0, label: "0 — Baba acentuada"}
+  - code: degluticao
+    label: "3. Deglutição"
+    domain: bulbar
+    options:
+    - {value: 4, label: "4 — Hábitos alimentares normais"}
+    - {value: 3, label: "3 — Problemas alimentares iniciais; engasgos ocasionais"}
+    - {value: 2, label: "2 — Mudança na consistência da dieta"}
+    - {value: 1, label: "1 — Precisa de complemento por sonda"}
+    - {value: 0, label: "0 — Nada por via oral (alimentação exclusivamente parenteral ou enteral)"}
+  - code: escrita
+    label: "4. Escrita"
+    domain: fino
+    section: Motor fino
+    options:
+    - {value: 4, label: "4 — Normal"}
+    - {value: 3, label: "3 — Lenta ou desleixada; todas as palavras legíveis"}
+    - {value: 2, label: "2 — Nem todas as palavras legíveis"}
+    - {value: 1, label: "1 — Segura a caneta, mas não consegue escrever"}
+    - {value: 0, label: "0 — Não consegue segurar a caneta"}
+  - code: talheres
+    label: "5a. Cortar alimentos e manusear talheres (sem gastrostomia)"
+    domain: fino
+    exclusive_group: item5
+    options:
+    - {value: 4, label: "4 — Normal"}
+    - {value: 3, label: "3 — Algo lento e desajeitado, mas sem ajuda"}
+    - {value: 2, label: "2 — Corta a maioria dos alimentos, embora desajeitado e lento; precisa de alguma ajuda"}
+    - {value: 1, label: "1 — Outra pessoa precisa cortar, mas ainda se alimenta sozinho, lentamente"}
+    - {value: 0, label: "0 — Precisa ser alimentado"}
+  - code: talheres_gastrostomia
+    label: "5b. Cortar alimentos e manusear talheres (com gastrostomia)"
+    domain: fino
+    exclusive_group: item5
+    options:
+    - {value: 4, label: "4 — Normal"}
+    - {value: 3, label: "3 — Desajeitado, mas faz sozinho todas as manipulações"}
+    - {value: 2, label: "2 — Precisa de alguma ajuda com tampas e fechos"}
+    - {value: 1, label: "1 — Presta ajuda mínima ao cuidador"}
+    - {value: 0, label: "0 — Incapaz de realizar qualquer parte da tarefa"}
+  - code: vestir
+    label: "6. Vestir-se e higiene"
+    domain: fino
+    options:
+    - {value: 4, label: "4 — Função normal"}
+    - {value: 3, label: "3 — Autocuidado independente e completo, com esforço ou menor eficiência"}
+    - {value: 2, label: "2 — Ajuda intermitente ou métodos substitutos"}
+    - {value: 1, label: "1 — Precisa de acompanhante para o autocuidado"}
+    - {value: 0, label: "0 — Dependência total"}
+  - code: cama
+    label: "7. Virar-se na cama e ajustar as cobertas"
+    domain: grosso
+    section: Motor grosseiro
+    options:
+    - {value: 4, label: "4 — Normal"}
+    - {value: 3, label: "3 — Algo lento e desajeitado, mas sem ajuda"}
+    - {value: 2, label: "2 — Vira-se sozinho ou ajusta os lençóis, mas com grande dificuldade"}
+    - {value: 1, label: "1 — Inicia o movimento, mas não vira nem ajusta os lençóis sozinho"}
+    - {value: 0, label: "0 — Incapaz"}
+  - code: deambulacao
+    label: "8. Marcha"
+    domain: grosso
+    options:
+    - {value: 4, label: "4 — Normal"}
+    - {value: 3, label: "3 — Dificuldades iniciais de marcha"}
+    - {value: 2, label: "2 — Anda com ajuda"}
+    - {value: 1, label: "1 — Só movimento funcional, sem deambular"}
+    - {value: 0, label: "0 — Nenhum movimento voluntário das pernas"}
+  - code: escadas
+    label: "9. Subir escadas"
+    domain: grosso
+    options:
+    - {value: 4, label: "4 — Normal"}
+    - {value: 3, label: "3 — Lento"}
+    - {value: 2, label: "2 — Leve instabilidade ou fadiga"}
+    - {value: 1, label: "1 — Precisa de ajuda"}
+    - {value: 0, label: "0 — Não consegue"}
+  - code: dispneia
+    label: "10. Dispneia"
+    domain: respiratorio
+    section: Respiratório
+    options:
+    - {value: 4, label: "4 — Nenhuma"}
+    - {value: 3, label: "3 — Ocorre ao andar"}
+    - {value: 2, label: "2 — Ocorre em uma ou mais destas: comer, tomar banho, vestir-se"}
+    - {value: 1, label: "1 — Ocorre em repouso; dificuldade para respirar sentado ou deitado"}
+    - {value: 0, label: "0 — Dificuldade significativa; considerando suporte ventilatório mecânico"}
+  - code: ortopneia
+    label: "11. Ortopneia"
+    domain: respiratorio
+    options:
+    - {value: 4, label: "4 — Nenhuma"}
+    - {value: 3, label: "3 — Alguma dificuldade para dormir por falta de ar; não usa rotineiramente mais de dois travesseiros"}
+    - {value: 2, label: "2 — Precisa de travesseiros extras para dormir (mais de dois)"}
+    - {value: 1, label: "1 — Só dorme sentado"}
+    - {value: 0, label: "0 — Incapaz de dormir"}
+  - code: ventilacao
+    label: "12. Insuficiência respiratória"
+    domain: respiratorio
+    options:
+    - {value: 4, label: "4 — Nenhuma"}
+    - {value: 3, label: "3 — Uso intermitente de BiPAP"}
+    - {value: 2, label: "2 — Uso contínuo de BiPAP à noite"}
+    - {value: 1, label: "1 — Uso contínuo de BiPAP noite e dia"}
+    - {value: 0, label: "0 — Ventilação mecânica invasiva por intubação ou traqueostomia"}
 
 - code: mg_adl
+  area: neuromuscular
+  # Retirada do catálogo em 2026-12-03 por direitos autorais: © UT Southwestern (1997); o formulário proíbe o uso sem permissão.
+  # Decisão da Dra. Karina: só entram escalas livres ou liberadas para uso
+  # clínico individual e não comercial. Registros antigos ficam no prontuário.
+  active: false
   name: MG-ADL — Miastenia Gravis, atividades de vida diária
   description: Oito itens relatados pelo paciente na última semana.
   source_note: Wolfe GI et al. Neurology. 1999;52(7):1487-1489
@@ -384,6 +546,11 @@
   - {code: ptose, label: "8. Ptose palpebral", options: [{value: 0, label: "0 — Ausente"}, {value: 1, label: "1 — Leve ou tardia"}, {value: 2, label: "2 — Moderada"}, {value: 3, label: "3 — Grave"}]}
 
 - code: pfeffer
+  area: cognicao
+  # Retirada do catálogo em 2026-12-03 por direitos autorais: © Gerontological Society of America; cópias autorizadas só para fins educacionais sem fins lucrativos.
+  # Decisão da Dra. Karina: só entram escalas livres ou liberadas para uso
+  # clínico individual e não comercial. Registros antigos ficam no prontuário.
+  active: false
   name: Questionário de Pfeffer (PFAQ)
   description: >-
     Atividades instrumentais de vida diária, respondido pelo informante.
@@ -410,12 +577,15 @@
   - {code: visitas, label: "10. Visitar amigos ou familiares", options: *pfaq}
 
 - code: ashworth
+  area: funcional
   name: Escala de Ashworth modificada
+  version: 2
   description: >-
     Tônus muscular à movimentação passiva. Registrar por segmento e lado.
     A escala tem seis graus (0, 1, 1+, 2, 3, 4); como "1+" fica entre 1 e 2,
-    o valor interno é ordinal de 0 a 5 e o grau publicado aparece no rótulo.
-  source_note: Bohannon RW, Smith MB. Phys Ther. 1987;67(2):206-207
+    o valor interno é ordinal de 0 a 5 e o grau publicado aparece no selo.
+  source_note: >-
+    Bohannon RW, Smith MB. Phys Ther. 1987;67(2):206-207. Tradução feita pela casa.
   min_score: 0
   max_score: 5
   higher_is_worse: true
@@ -423,17 +593,25 @@
   - code: grau
     label: Grau
     options:
-    - {value: 0, label: "0 — Sem aumento do tônus"}
-    - {value: 1, label: "1 — Leve aumento; resistência mínima no fim da amplitude"}
-    - {value: 2, label: "1+ — Leve aumento em menos de metade da amplitude"}
-    - {value: 3, label: "2 — Aumento marcado na maior parte da amplitude; mobilização fácil"}
-    - {value: 4, label: "3 — Aumento considerável; movimentação passiva difícil"}
+    - {value: 0, label: "0 — Sem aumento do tônus muscular"}
+    - {value: 1, label: "1 — Leve aumento do tônus, com resistência súbita e liberação, ou resistência mínima no fim da amplitude"}
+    - {value: 2, label: "1+ — Leve aumento do tônus, com resistência súbita seguida de resistência mínima no restante (menos da metade) da amplitude"}
+    - {value: 3, label: "2 — Aumento mais acentuado do tônus na maior parte da amplitude, mas o segmento se move com facilidade"}
+    - {value: 4, label: "3 — Aumento considerável do tônus; movimentação passiva difícil"}
     - {value: 5, label: "4 — Segmento rígido em flexão ou extensão"}
 
 - code: hoehn_yahr
-  name: Estadiamento de Hoehn e Yahr
-  description: Estágio da doença de Parkinson. Eixo único.
-  source_note: Hoehn MM, Yahr MD. Neurology. 1967;17(5):427-442
+  area: movimento
+  name: Estadiamento de Hoehn e Yahr (modificado)
+  version: 2
+  description: >-
+    Estágio da doença de Parkinson pela versão modificada (UPDRS, 1987), com os
+    estágios 1,5 e 2,5. A força-tarefa da MDS (2004) recomenda o original de
+    cinco estágios em pesquisa; a modificada não passou por teste clinimétrico.
+  source_note: >-
+    Fahn S, Elton RL. UPDRS, Parte V (Hoehn e Yahr modificado), 1987; Hoehn MM, Yahr MD.
+    Neurology. 1967;17:427-442; Goetz CG et al. Mov Disord. 2004;19(9):1020-1028.
+    Tradução feita pela casa.
   min_score: 0
   max_score: 5
   higher_is_worse: true
@@ -442,8 +620,670 @@
     label: Estágio
     options:
     - {value: 0, label: "0 — Sem sinais da doença"}
-    - {value: 1, label: "1 — Doença unilateral"}
-    - {value: 2, label: "2 — Doença bilateral, sem comprometimento do equilíbrio"}
-    - {value: 3, label: "3 — Doença bilateral leve a moderada; alguma instabilidade postural; independente"}
+    - {value: 1, label: "1 — Acometimento apenas unilateral"}
+    - {value: 1.5, label: "1,5 — Acometimento unilateral e axial"}
+    - {value: 2, label: "2 — Acometimento bilateral, sem comprometimento do equilíbrio"}
+    - {value: 2.5, label: "2,5 — Doença bilateral leve, com recuperação no teste do puxão"}
+    - {value: 3, label: "3 — Doença bilateral leve a moderada; alguma instabilidade postural; fisicamente independente"}
     - {value: 4, label: "4 — Incapacidade grave; ainda anda ou fica em pé sem ajuda"}
-    - {value: 5, label: "5 — Restrito à cadeira de rodas ou ao leito sem ajuda"}
+    - {value: 5, label: "5 — Em cadeira de rodas ou acamado, a não ser com ajuda"}
+
+- code: edss
+  name: EDSS — Escala Expandida do Estado de Incapacidade (Kurtzke)
+  area: neuroimune
+  description: >-
+    Sistemas funcionais e deambulação na esclerose múltipla. O sistema sugere o
+    passo pelas regras do formulário; o passo registrado é o que o médico escolhe.
+  instructions: >-
+    Gradue os sete sistemas funcionais e a deambulação. Os passos 1.0 a 4.5 são
+    de quem anda sem restrição e são definidos pelos sistemas funcionais; de 5.0
+    a 9.5 o passo é definido pela marcha. O grau 1 do sistema cerebral (só
+    alteração do humor) não entra no cálculo. A EDSS não deve mudar um passo
+    inteiro sem mudança de pelo menos um grau num sistema funcional — compare
+    com o exame anterior.
+  aviso: >-
+    Sugestão, não escore automático: confira os graus e escolha o passo. Não é
+    a versão Neurostatus (que tem regras e conversões próprias).
+  source_note: >-
+    Kurtzke JF. Neurology. 1983;33:1444-52, pela redação do formulário da National
+    MS Society (Kurtzke 1983; Haber & LaRocca, Minimal Record of Disability, 1985).
+    Tradução feita pela casa.
+  calculo: edss
+  primary_item: edss
+  min_score: 0
+  max_score: 10
+  higher_is_worse: true
+  items:
+  - code: sf_piramidal
+    label: Piramidal
+    section: Sistemas funcionais
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Sinais anormais sem incapacidade"}
+    - {value: 2, label: "2 — Incapacidade mínima"}
+    - {value: 3, label: "3 — Paraparesia ou hemiparesia leve a moderada; monoparesia grave"}
+    - {value: 4, label: "4 — Paraparesia ou hemiparesia acentuada, tetraparesia moderada ou monoplegia"}
+    - {value: 5, label: "5 — Paraplegia, hemiplegia ou tetraparesia acentuada"}
+    - {value: 6, label: "6 — Tetraplegia"}
+  - code: sf_cerebelar
+    label: Cerebelar
+    help: Se a fraqueza (piramidal grau 3 ou mais) atrapalha o teste, anote na observação.
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Sinais anormais sem incapacidade"}
+    - {value: 2, label: "2 — Ataxia leve"}
+    - {value: 3, label: "3 — Ataxia moderada de tronco ou de membros"}
+    - {value: 4, label: "4 — Ataxia grave em todos os membros"}
+    - {value: 5, label: "5 — Incapaz de realizar movimentos coordenados por causa da ataxia"}
+  - code: sf_tronco
+    label: Tronco encefálico
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Apenas sinais"}
+    - {value: 2, label: "2 — Nistagmo moderado ou outra incapacidade leve"}
+    - {value: 3, label: "3 — Nistagmo grave, fraqueza extraocular acentuada ou incapacidade moderada de outros nervos cranianos"}
+    - {value: 4, label: "4 — Disartria acentuada ou outra incapacidade acentuada"}
+    - {value: 5, label: "5 — Incapaz de deglutir ou falar"}
+  - code: sf_sensitivo
+    label: Sensitivo
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Diminuição só da vibração ou da grafestesia em um ou dois membros"}
+    - {value: 2, label: "2 — Diminuição leve de tato, dor ou posição e/ou moderada da vibração em um ou dois membros; ou diminuição só da vibração em três ou quatro membros"}
+    - {value: 3, label: "3 — Diminuição moderada de tato, dor ou posição e/ou perda da vibração em um ou dois membros; ou diminuição leve de tato ou dor e/ou moderada de toda a propriocepção em três ou quatro membros"}
+    - {value: 4, label: "4 — Diminuição acentuada de tato ou dor ou perda da propriocepção em um ou dois membros; ou diminuição moderada de tato ou dor e/ou grave da propriocepção em mais de dois membros"}
+    - {value: 5, label: "5 — Perda (essencialmente) da sensibilidade em um ou dois membros; ou diminuição moderada de tato ou dor e/ou perda da propriocepção na maior parte do corpo abaixo da cabeça"}
+    - {value: 6, label: "6 — Sensibilidade essencialmente perdida abaixo da cabeça"}
+  - code: sf_intestino_bexiga
+    label: Intestino e bexiga
+    help: Pontue pela pior função, intestinal ou vesical.
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Hesitação, urgência ou retenção urinária leve"}
+    - {value: 2, label: "2 — Hesitação, urgência ou retenção intestinal ou vesical moderada, ou incontinência urinária rara"}
+    - {value: 3, label: "3 — Incontinência urinária frequente"}
+    - {value: 4, label: "4 — Necessidade de cateterismo quase constante"}
+    - {value: 5, label: "5 — Perda da função vesical"}
+    - {value: 6, label: "6 — Perda das funções intestinal e vesical"}
+  - code: sf_visual
+    label: Visual
+    help: Acuidade corrigida. Anote palidez temporal na observação.
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Escotoma com acuidade melhor que 20/30"}
+    - {value: 2, label: "2 — Pior olho com escotoma e acuidade máxima de 20/30 a 20/59"}
+    - {value: 3, label: "3 — Pior olho com escotoma grande ou redução moderada de campos, e acuidade máxima de 20/60 a 20/99"}
+    - {value: 4, label: "4 — Pior olho com redução acentuada de campos e acuidade máxima de 20/100 a 20/200; ou grau 3 com acuidade do melhor olho de 20/60 ou menos"}
+    - {value: 5, label: "5 — Pior olho com acuidade máxima menor que 20/200; ou grau 4 com acuidade do melhor olho de 20/60 ou menos"}
+    - {value: 6, label: "6 — Grau 5 com acuidade do melhor olho de 20/60 ou menos"}
+  - code: sf_cerebral
+    label: Cerebral (mental)
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Só alteração do humor (não entra no cálculo da EDSS)"}
+    - {value: 2, label: "2 — Diminuição leve da atividade mental"}
+    - {value: 3, label: "3 — Diminuição moderada da atividade mental"}
+    - {value: 4, label: "4 — Diminuição acentuada da atividade mental (síndrome cerebral crônica moderada)"}
+    - {value: 5, label: "5 — Demência ou síndrome cerebral crônica grave"}
+  - code: deambulacao
+    label: Deambulação
+    section: Deambulação
+    options:
+    - {value: 0, label: "≥500 m — Sem restrição: anda cerca de 500 m ou mais sem ajuda nem descanso"}
+    - {value: 1, label: "300 m — Cerca de 300 m sem ajuda nem descanso"}
+    - {value: 2, label: "200 m — Cerca de 200 m sem ajuda nem descanso"}
+    - {value: 3, label: "100 m — Cerca de 100 m sem ajuda"}
+    - {value: 4, label: "1 apoio — Apoio intermitente ou unilateral constante (bengala, muleta, órtese) para cerca de 100 m"}
+    - {value: 5, label: "2 apoios — Apoio bilateral constante para cerca de 20 m sem descanso"}
+    - {value: 6, label: "<5 m — Não anda além de cerca de 5 m mesmo com ajuda; cadeira de rodas, toca-a e transfere-se só"}
+    - {value: 7, label: "Passos — Não dá mais que alguns passos; cadeira de rodas, pode precisar de ajuda para transferir"}
+    - {value: 8, label: "Cadeira — Restrito ao leito ou cadeira, fora do leito boa parte do dia; usa os braços; muitas funções de autocuidado"}
+    - {value: 9, label: "Leito — Restrito ao leito boa parte do dia; algum uso dos braços; algumas funções de autocuidado"}
+    - {value: 10, label: "Acamado — Acamado e dependente; comunica-se e come"}
+    - {value: 11, label: "Dependente — Acamado e totalmente dependente; não se comunica com eficácia nem come/engole"}
+    - {value: 12, label: "Óbito — Óbito por esclerose múltipla"}
+  - code: edss
+    label: Passo da EDSS escolhido
+    section: Resultado
+    help: O passo registrado é este. A sugestão acima é só um apoio.
+    options:
+    - {value: 0, label: "0 — Exame neurológico normal"}
+    - {value: 1, label: "1,0 — Sem incapacidade; sinais mínimos em um SF"}
+    - {value: 1.5, label: "1,5 — Sem incapacidade; sinais mínimos em mais de um SF"}
+    - {value: 2, label: "2,0 — Incapacidade mínima em um SF"}
+    - {value: 2.5, label: "2,5 — Incapacidade mínima em dois SF"}
+    - {value: 3, label: "3,0 — Incapacidade moderada em um SF ou leve em três ou quatro; anda sem restrição"}
+    - {value: 3.5, label: "3,5 — Anda sem restrição; incapacidade moderada em um SF e leve em um ou dois, ou outras combinações"}
+    - {value: 4, label: "4,0 — Anda cerca de 500 m sem ajuda nem descanso; incapacidade relativamente grave"}
+    - {value: 4.5, label: "4,5 — Anda cerca de 300 m sem ajuda nem descanso"}
+    - {value: 5, label: "5,0 — Anda cerca de 200 m sem ajuda nem descanso"}
+    - {value: 5.5, label: "5,5 — Anda cerca de 100 m sem ajuda"}
+    - {value: 6, label: "6,0 — Apoio intermitente ou unilateral para cerca de 100 m"}
+    - {value: 6.5, label: "6,5 — Apoio bilateral constante para cerca de 20 m"}
+    - {value: 7, label: "7,0 — Não anda além de 5 m; cadeira de rodas, transfere-se só"}
+    - {value: 7.5, label: "7,5 — Poucos passos; cadeira de rodas, pode precisar de ajuda para transferir"}
+    - {value: 8, label: "8,0 — Restrito ao leito ou cadeira; usa os braços; muitas funções de autocuidado"}
+    - {value: 8.5, label: "8,5 — Restrito ao leito boa parte do dia; algum uso dos braços"}
+    - {value: 9, label: "9,0 — Acamado e dependente; comunica-se e come"}
+    - {value: 9.5, label: "9,5 — Acamado e totalmente dependente"}
+    - {value: 10, label: "10 — Óbito por esclerose múltipla"}
+
+- code: cha2ds2_vasc
+  name: CHA₂DS₂-VASc — risco de AVC na fibrilação atrial
+  area: vascular
+  seguimento: false
+  description: Risco de AVC e tromboembolismo na fibrilação atrial não valvar. Total de 0 a 9.
+  instructions: >-
+    Interpretação (Lip 2010; diretriz ESC): homens — 0 sem anticoagulação, 1
+    considerar, 2 ou mais anticoagular; mulheres — 1 sem anticoagulação, 2
+    considerar, 3 ou mais anticoagular. A diretriz ESC 2024 passou a usar o
+    CHA₂DS₂-VA, sem o item sexo (também no catálogo).
+  aviso: Não se aplica à fibrilação atrial valvar (estenose mitral moderada a grave ou prótese mecânica).
+  source_note: >-
+    Lip GY et al. Chest. 2010;137(2):263-272. Texto dos critérios: Posicionamento SBC sobre
+    Antiagregantes e Anticoagulantes, Arq Bras Cardiol. 2019;113(1):111-134
+  min_score: 0
+  max_score: 9
+  higher_is_worse: true
+  items:
+  - {code: ic, label: "C — Insuficiência cardíaca", options: &simnao1 [{value: 0, label: "Não — 0"}, {value: 1, label: "Sim — 1 ponto"}]}
+  - {code: has, label: "H — Hipertensão", options: *simnao1}
+  - {code: idade, label: "A — Idade", options: &idade_cha [{value: 0, label: "<65 — Menos de 65 anos"}, {value: 1, label: "65–74 — 1 ponto"}, {value: 2, label: "≥75 — 2 pontos"}]}
+  - {code: dm, label: "D — Diabetes mellitus", options: *simnao1}
+  - {code: avc, label: "S — AIT, AVE ou tromboembolismo prévio", options: &simnao2 [{value: 0, label: "Não — 0"}, {value: 2, label: "Sim — 2 pontos"}]}
+  - {code: vascular, label: "V — Doença vascular (IAM prévio, doença arterial periférica ou placa aórtica)", options: *simnao1}
+  - {code: sexo, label: "Sc — Sexo feminino", options: *simnao1}
+
+- code: cha2ds2_va
+  name: CHA₂DS₂-VA — risco de AVC na fibrilação atrial (ESC 2024)
+  area: vascular
+  seguimento: false
+  description: O CHA₂DS₂-VASc sem o item sexo, adotado pela diretriz europeia de 2024. Total de 0 a 8.
+  aviso: >-
+    A anticoagulação independe do escore na amiloidose cardíaca, na cardiomiopatia
+    hipertrófica e na estenose mitral moderada a grave.
+  source_note: Van Gelder IC et al. Diretriz ESC 2024 de fibrilação atrial. Eur Heart J. 2024;45(36):3314-3414
+  band_source: Diretriz ESC 2024 (anticoagulação recomendada com 2 ou mais; considerar com 1)
+  min_score: 0
+  max_score: 8
+  higher_is_worse: true
+  bands:
+  - {min: 0, max: 0, label: Sem indicação de anticoagulação pelo escore}
+  - {min: 1, max: 1, label: Considerar anticoagulação}
+  - {min: 2, max: 8, label: Anticoagulação recomendada}
+  items:
+  - {code: ic, label: "C — Insuficiência cardíaca", options: *simnao1}
+  - {code: has, label: "H — Hipertensão", options: *simnao1}
+  - {code: idade, label: "A — Idade", options: *idade_cha}
+  - {code: dm, label: "D — Diabetes mellitus", options: *simnao1}
+  - {code: avc, label: "S — AVC, AIT ou tromboembolismo arterial prévio", options: *simnao2}
+  - {code: vascular, label: "V — Doença vascular (IAM prévio, doença arterial periférica ou placa aórtica)", options: *simnao1}
+
+- code: has_bled
+  name: HAS-BLED — risco de sangramento na anticoagulação
+  area: vascular
+  seguimento: false
+  description: Risco de sangramento maior em quem anticoagula para fibrilação atrial. Total de 0 a 9.
+  aviso: >-
+    Escore 3 ou mais classifica alto risco de sangramento, mas não contraindica a
+    anticoagulação: serve para corrigir fatores modificáveis e acompanhar mais de perto.
+  source_note: >-
+    Pisters R et al. Chest. 2010;138(5):1093-1100. Texto dos critérios: Posicionamento SBC,
+    Arq Bras Cardiol. 2019;113(1):111-134
+  band_source: Posicionamento SBC 2019 (alto risco com 3 ou mais)
+  min_score: 0
+  max_score: 9
+  higher_is_worse: true
+  bands:
+  - {min: 3, max: 9, label: Alto risco de sangramento}
+  items:
+  - {code: hipertensao, label: "H — Hipertensão arterial (PAS > 160 mmHg)", options: *simnao1}
+  - {code: renal, label: "A — Disfunção renal (ClCr ≤ 50 mL/min, creatinina ≥ 2,26 mg/dL, hemodiálise ou transplante renal)", options: *simnao1}
+  - {code: hepatica, label: "A — Disfunção hepática (cirrose, ou bilirrubina ≥ 2× o LSN com AST, ALT ou FA ≥ 3× o LSN)", options: *simnao1}
+  - {code: avc, label: "S — AVE prévio", options: *simnao1}
+  - {code: sangramento, label: "B — Sangramento prévio ou predisposição a sangramentos", options: *simnao1}
+  - {code: rni, label: "L — RNI lábil ou menos de 60% do tempo na faixa terapêutica", options: *simnao1}
+  - {code: idoso, label: "E — Idade acima de 65 anos", options: *simnao1}
+  - {code: farmacos, label: "D — Fármacos (anti-inflamatórios, antiplaquetários)", options: *simnao1}
+  - {code: alcool, label: "D — Abuso de álcool (mais de 20 unidades por semana)", options: *simnao1}
+
+- code: abcd2
+  name: ABCD² — risco de AVC após AIT
+  area: vascular
+  seguimento: false
+  description: Risco de AVC nos 2 dias seguintes a um ataque isquêmico transitório. Total de 0 a 7.
+  source_note: Johnston SC et al. Lancet. 2007;369(9558):283-292. Tradução feita pela casa.
+  band_source: Johnston 2007 (risco de AVC em 2 dias de 1,0%, 4,1% e 8,1%)
+  min_score: 0
+  max_score: 7
+  higher_is_worse: true
+  bands:
+  - {min: 0, max: 3, label: Baixo risco (1,0% em 2 dias)}
+  - {min: 4, max: 5, label: Risco moderado (4,1% em 2 dias)}
+  - {min: 6, max: 7, label: Alto risco (8,1% em 2 dias)}
+  items:
+  - {code: idade, label: "A — Idade de 60 anos ou mais", options: *simnao1}
+  - {code: pressao, label: "B — Pressão arterial ≥ 140/90 mmHg", options: *simnao1}
+  - code: clinica
+    label: "C — Quadro clínico"
+    options:
+    - {value: 0, label: "0 — Outros sintomas"}
+    - {value: 1, label: "1 — Distúrbio da fala sem fraqueza"}
+    - {value: 2, label: "2 — Fraqueza unilateral"}
+  - code: duracao
+    label: "D — Duração dos sintomas"
+    options:
+    - {value: 0, label: "0 — Menos de 10 minutos"}
+    - {value: 1, label: "1 — 10 a 59 minutos"}
+    - {value: 2, label: "2 — 60 minutos ou mais"}
+  - {code: diabetes, label: "D — Diabetes", options: *simnao1}
+
+- code: ftm
+  name: Escala de Tremor de Fahn-Tolosa-Marín
+  area: movimento
+  description: >-
+    Tremor por região (parte A), escrita, desenho e verter água (parte B) e
+    incapacidade funcional (parte C). Total de 0 a 144.
+  instructions: >-
+    Parte A: 0 a 4 por região e condição (repouso, postura, ação/intenção). Parte B:
+    escrita com a mão dominante ("Esta é uma amostra da minha melhor letra", assinatura e
+    data); desenhos de espiral e linhas com cada mão, começando pela menos afetada, sem
+    apoiar a mão nem o braço na mesa; verter água entre copos plásticos de cerca de 8 cm,
+    cheios até 1 cm da borda. Anexe a foto da folha dos desenhos aos anexos do atendimento.
+    Parte C: relato do paciente.
+  source_note: >-
+    Fahn S, Tolosa E, Marín C. In: Jankovic J, Tolosa E (eds). Parkinson's Disease and
+    Movement Disorders. Urban & Schwarzenberg; 1988:225-234. Texto pelo formulário distribuído
+    pela International Essential Tremor Foundation. Tradução feita pela casa.
+  min_score: 0
+  max_score: 144
+  higher_is_worse: true
+  domains:
+  - {code: a, label: Parte A, max: 80}
+  - {code: b, label: Parte B, max: 36}
+  - {code: c, label: Parte C, max: 28}
+  items:
+  - {code: face_repouso, label: "1. Face — repouso", domain: a, section: "Parte A — tremor por região", options: &ftm_a [{value: 0, label: "0 — Nenhum"}, {value: 1, label: "1 — Leve; pode ser intermitente"}, {value: 2, label: "2 — Amplitude moderada; pode ser intermitente"}, {value: 3, label: "3 — Amplitude acentuada"}, {value: 4, label: "4 — Amplitude grave"}]}
+  - {code: lingua_repouso, label: "2. Língua — repouso", domain: a, options: *ftm_a}
+  - {code: lingua_postura, label: "2. Língua — postura (protrusa)", domain: a, options: *ftm_a}
+  - {code: voz_acao, label: "3. Voz — ação", domain: a, options: *ftm_a}
+  - {code: cabeca_repouso, label: "4. Cabeça — repouso (deitado)", domain: a, options: *ftm_a}
+  - {code: cabeca_postura, label: "4. Cabeça — postura (sentado ou em pé)", domain: a, options: *ftm_a}
+  - {code: msd_repouso, label: "5. Membro superior direito — repouso", domain: a, options: *ftm_a}
+  - {code: msd_postura, label: "5. Membro superior direito — postura (braços estendidos)", domain: a, options: *ftm_a}
+  - {code: msd_acao, label: "5. Membro superior direito — ação/intenção (dedo-nariz)", domain: a, options: *ftm_a}
+  - {code: mse_repouso, label: "6. Membro superior esquerdo — repouso", domain: a, options: *ftm_a}
+  - {code: mse_postura, label: "6. Membro superior esquerdo — postura (braços estendidos)", domain: a, options: *ftm_a}
+  - {code: mse_acao, label: "6. Membro superior esquerdo — ação/intenção (dedo-nariz)", domain: a, options: *ftm_a}
+  - {code: tronco_repouso, label: "7. Tronco — repouso (deitado)", domain: a, options: *ftm_a}
+  - {code: tronco_postura, label: "7. Tronco — postura (sentado ou em pé)", domain: a, options: *ftm_a}
+  - {code: mid_repouso, label: "8. Membro inferior direito — repouso", domain: a, options: *ftm_a}
+  - {code: mid_postura, label: "8. Membro inferior direito — postura", domain: a, options: *ftm_a}
+  - {code: mid_acao, label: "8. Membro inferior direito — ação/intenção (pé ao dedo)", domain: a, options: *ftm_a}
+  - {code: mie_repouso, label: "9. Membro inferior esquerdo — repouso", domain: a, options: *ftm_a}
+  - {code: mie_postura, label: "9. Membro inferior esquerdo — postura", domain: a, options: *ftm_a}
+  - {code: mie_acao, label: "9. Membro inferior esquerdo — ação/intenção (pé ao dedo)", domain: a, options: *ftm_a}
+  - code: escrita
+    label: "10. Escrita (mão dominante)"
+    domain: b
+    section: "Parte B — escrita, desenho e verter água"
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Levemente anormal; um pouco desalinhada, trêmula"}
+    - {value: 2, label: "2 — Moderadamente anormal; legível, mas com tremor considerável"}
+    - {value: 3, label: "3 — Acentuadamente anormal; ilegível"}
+    - {value: 4, label: "4 — Gravemente anormal; não mantém o lápis ou a caneta no papel sem segurar a mão com a outra"}
+  - {code: desenho_a_dir, label: "11. Desenho A (espiral grande) — mão direita", domain: b, options: &ftm_desenho [{value: 0, label: "0 — Normal"}, {value: 1, label: "1 — Levemente trêmulo; pode cruzar as linhas ocasionalmente"}, {value: 2, label: "2 — Moderadamente trêmulo ou cruza as linhas com frequência"}, {value: 3, label: "3 — Completa a tarefa com grande dificuldade e muitos erros"}, {value: 4, label: "4 — Não completa o desenho"}]}
+  - {code: desenho_a_esq, label: "11. Desenho A (espiral grande) — mão esquerda", domain: b, options: *ftm_desenho}
+  - {code: desenho_b_dir, label: "12. Desenho B (espiral pequena) — mão direita", domain: b, options: *ftm_desenho}
+  - {code: desenho_b_esq, label: "12. Desenho B (espiral pequena) — mão esquerda", domain: b, options: *ftm_desenho}
+  - {code: desenho_c_dir, label: "13. Desenho C (linhas retas) — mão direita", domain: b, options: *ftm_desenho}
+  - {code: desenho_c_esq, label: "13. Desenho C (linhas retas) — mão esquerda", domain: b, options: *ftm_desenho}
+  - {code: verter_dir, label: "14. Verter água — mão direita", domain: b, options: &ftm_verter [{value: 0, label: "0 — Normal"}, {value: 1, label: "1 — Mais cuidadoso que alguém sem tremor, mas não derrama"}, {value: 2, label: "2 — Derrama até 10%"}, {value: 3, label: "3 — Derrama mais de 10% até 50%"}, {value: 4, label: "4 — Não verte sem derramar a maior parte"}]}
+  - {code: verter_esq, label: "14. Verter água — mão esquerda", domain: b, options: *ftm_verter}
+  - code: fala
+    label: "15. Fala"
+    domain: c
+    section: "Parte C — incapacidade funcional (relato do paciente)"
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Leve tremor da voz só quando nervoso"}
+    - {value: 2, label: "2 — Leve tremor da voz, constante"}
+    - {value: 3, label: "3 — Tremor moderado da voz"}
+    - {value: 4, label: "4 — Tremor grave da voz; algumas palavras difíceis de entender"}
+  - code: alimentacao
+    label: "16. Alimentação (exceto líquidos)"
+    domain: c
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Levemente anormal; leva todos os sólidos à boca, derramando só raramente"}
+    - {value: 2, label: "2 — Moderadamente anormal; derrama ervilhas e alimentos parecidos com frequência; pode levar a cabeça pelo menos até a metade do caminho"}
+    - {value: 3, label: "3 — Acentuadamente anormal; não consegue cortar ou usa as mãos para comer"}
+    - {value: 4, label: "4 — Gravemente anormal; precisa de ajuda para comer"}
+  - code: liquidos
+    label: "17. Levar líquidos à boca"
+    domain: c
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Levemente anormal; ainda usa a colher, mas não completamente cheia"}
+    - {value: 2, label: "2 — Moderadamente anormal; não usa a colher; usa xícara ou copo"}
+    - {value: 3, label: "3 — Acentuadamente anormal; bebe de xícara ou copo, mas precisa das duas mãos"}
+    - {value: 4, label: "4 — Gravemente anormal; precisa usar canudo"}
+  - code: higiene
+    label: "18. Higiene"
+    domain: c
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Levemente anormal; faz tudo, mas com mais cuidado que a média"}
+    - {value: 2, label: "2 — Moderadamente anormal; faz tudo, mas com erros; usa barbeador elétrico por causa do tremor"}
+    - {value: 3, label: "3 — Acentuadamente anormal; não faz a maior parte das tarefas finas, como passar batom ou barbear-se, sem usar as duas mãos"}
+    - {value: 4, label: "4 — Gravemente anormal; não faz nenhuma tarefa de movimento fino"}
+  - code: vestir
+    label: "19. Vestir-se"
+    domain: c
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Levemente anormal; faz tudo, mas com mais cuidado que a média"}
+    - {value: 2, label: "2 — Moderadamente anormal; faz tudo, mas com erros"}
+    - {value: 3, label: "3 — Acentuadamente anormal; precisa de alguma ajuda para abotoar ou amarrar o sapato"}
+    - {value: 4, label: "4 — Gravemente anormal; precisa de ajuda até para atividades motoras grosseiras"}
+  - code: escrever
+    label: "20. Escrever"
+    domain: c
+    options:
+    - {value: 0, label: "0 — Normal"}
+    - {value: 1, label: "1 — Levemente anormal; legível; continua escrevendo cartas"}
+    - {value: 2, label: "2 — Moderadamente anormal; legível, mas não escreve mais cartas"}
+    - {value: 3, label: "3 — Acentuadamente anormal; ilegível"}
+    - {value: 4, label: "4 — Gravemente anormal; não consegue assinar cheques ou documentos"}
+  - code: trabalho
+    label: "21. Trabalho"
+    domain: c
+    options:
+    - {value: 0, label: "0 — O tremor não interfere no trabalho"}
+    - {value: 1, label: "1 — Trabalha, mas precisa de mais cuidado que a média"}
+    - {value: 2, label: "2 — Faz tudo, mas com erros; desempenho pior que o habitual por causa do tremor"}
+    - {value: 3, label: "3 — Não faz o trabalho habitual; pode ter mudado de trabalho; o tremor limita tarefas da casa, como passar roupa"}
+    - {value: 4, label: "4 — Não faz nenhum trabalho fora de casa; tarefas da casa muito limitadas"}
+
+- code: schwab_england
+  name: Escala de atividades de vida diária de Schwab e England
+  area: movimento
+  description: Independência nas atividades diárias, de 100% (normal) a 0%. Maior = melhor.
+  source_note: >-
+    Schwab RS, England AC. In: Third Symposium on Parkinson's Disease. Livingstone; 1969:152-157.
+    Texto pela UPDRS (Fahn S, Elton RL, 1987), Parte VI. Tradução feita pela casa.
+  min_score: 0
+  max_score: 100
+  higher_is_worse: false
+  items:
+  - code: nivel
+    label: Nível de independência
+    options:
+    - {value: 100, label: "100% — Totalmente independente. Faz todas as tarefas sem lentidão, dificuldade ou prejuízo. Essencialmente normal"}
+    - {value: 90, label: "90% — Totalmente independente. Faz todas as tarefas com alguma lentidão, dificuldade e prejuízo. Pode levar o dobro do tempo. Começa a perceber a dificuldade"}
+    - {value: 80, label: "80% — Totalmente independente na maioria das tarefas. Leva o dobro do tempo. Consciente da dificuldade e da lentidão"}
+    - {value: 70, label: "70% — Não totalmente independente. Mais dificuldade em algumas tarefas; três a quatro vezes mais tempo em algumas. Passa boa parte do dia nas tarefas"}
+    - {value: 60, label: "60% — Alguma dependência. Faz a maioria das tarefas, mas com extrema lentidão e muito esforço. Erros; algumas impossíveis"}
+    - {value: 50, label: "50% — Mais dependente. Ajuda em metade das tarefas, mais lento etc. Dificuldade em tudo"}
+    - {value: 40, label: "40% — Muito dependente. Ajuda em todas as tarefas, mas faz poucas sozinho"}
+    - {value: 30, label: "30% — Com esforço, de vez em quando faz algumas tarefas sozinho ou as começa sozinho. Precisa de muita ajuda"}
+    - {value: 20, label: "20% — Nada sozinho. Pode ajudar um pouco em algumas tarefas. Inválido grave"}
+    - {value: 10, label: "10% — Totalmente dependente, sem condições de ajudar. Inválido completo"}
+    - {value: 0, label: "0% — Funções vegetativas como deglutição, bexiga e intestino não funcionam. Acamado"}
+
+- code: aims
+  name: AIMS — Escala de Movimentos Involuntários Anormais
+  area: movimento
+  calculo: perfil
+  primary_item: gravidade_global
+  description: >-
+    Discinesia tardia e outros movimentos involuntários. O formulário do NIMH não
+    soma os itens; o valor acompanhado no gráfico é o julgamento global de gravidade.
+  instructions: >-
+    Pontue a maior gravidade observada; movimentos que só aparecem com ativação valem
+    um ponto a menos que os espontâneos. Exame positivo (formulário do NIMH): grau 2 em
+    dois ou mais movimentos, ou grau 3 ou 4 em um único movimento.
+  source_note: >-
+    Guy W. ECDEU Assessment Manual for Psychopharmacology. DHEW Publ No ADM 76-338; 1976:534-537
+    (NIMH). Tradução feita pela casa.
+  min_score: 0
+  max_score: 4
+  higher_is_worse: true
+  items:
+  - {code: facial, label: "1. Músculos da expressão facial (testa, sobrancelhas, região periorbitária, bochechas; franzir, piscar, sorrir, caretas)", section: "Movimentos faciais e orais", options: &aims [{value: 0, label: "0 — Nenhum"}, {value: 1, label: "1 — Mínimo; pode ser o extremo do normal"}, {value: 2, label: "2 — Leve"}, {value: 3, label: "3 — Moderado"}, {value: 4, label: "4 — Grave"}]}
+  - {code: labios, label: "2. Lábios e região perioral (franzir, fazer bico, estalar)", options: *aims}
+  - {code: mandibula, label: "3. Mandíbula (morder, cerrar, mastigar, abrir a boca, movimento lateral)", options: *aims}
+  - {code: lingua, label: "4. Língua (só o aumento de movimento dentro e fora da boca, não a incapacidade de mantê-la)", options: *aims}
+  - {code: membros_superiores, label: "5. Membros superiores (braços, punhos, mãos, dedos): movimentos coreicos e atetoides, não o tremor", section: "Extremidades", options: *aims}
+  - {code: membros_inferiores, label: "6. Membros inferiores (pernas, joelhos, tornozelos, dedos): movimento lateral do joelho, bater o pé, inversão e eversão", options: *aims}
+  - {code: tronco, label: "7. Pescoço, ombros e quadris (balançar, torcer, contorcer, giros pélvicos)", section: "Tronco", options: *aims}
+  - {code: gravidade_global, label: "8. Gravidade dos movimentos anormais", section: "Julgamento global", options: *aims}
+  - {code: incapacidade, label: "9. Incapacidade causada pelos movimentos anormais", options: *aims}
+  - code: percepcao
+    label: "10. Percepção do paciente (só o relato do paciente)"
+    options:
+    - {value: 0, label: "0 — Não percebe"}
+    - {value: 1, label: "1 — Percebe, sem sofrimento"}
+    - {value: 2, label: "2 — Percebe, sofrimento leve"}
+    - {value: 3, label: "3 — Percebe, sofrimento moderado"}
+    - {value: 4, label: "4 — Percebe, sofrimento grave"}
+  - {code: dentes, label: "11. Problemas atuais com dentes ou prótese dentária?", section: "Estado dentário", sem_pontos: true, options: &simnao_registro [{value: 0, label: "Não — registro"}, {value: 1, label: "Sim — registro"}]}
+  - {code: protese, label: "12. Usa prótese dentária habitualmente?", sem_pontos: true, options: *simnao_registro}
+
+- code: mrc_ss
+  name: Escore de força MRC (soma)
+  area: neuromuscular
+  description: >-
+    Força de seis grupos musculares dos dois lados pela escala do Medical Research
+    Council, de 0 a 5. Total de 0 a 60; maior = melhor.
+  instructions: Graus 4− e 4+ entram como 4 na soma.
+  source_note: >-
+    Kleyweg RP et al. Muscle Nerve. 1991;14(11):1103-1109. Graus: MRC Memorandum No. 45.
+    Used with the permission of the Medical Research Council. Tradução feita pela casa.
+  min_score: 0
+  max_score: 60
+  higher_is_worse: false
+  items:
+  - {code: ombro_dir, label: "Abdução do ombro — direita", section: Membros superiores, options: &mrc [{value: 0, label: "0 — Sem contração"}, {value: 1, label: "1 — Esboço ou traço de contração"}, {value: 2, label: "2 — Movimento ativo sem a gravidade"}, {value: 3, label: "3 — Movimento ativo contra a gravidade"}, {value: 4, label: "4 — Movimento ativo contra a gravidade e resistência"}, {value: 5, label: "5 — Força normal"}]}
+  - {code: ombro_esq, label: "Abdução do ombro — esquerda", options: *mrc}
+  - {code: cotovelo_dir, label: "Flexão do cotovelo — direita", options: *mrc}
+  - {code: cotovelo_esq, label: "Flexão do cotovelo — esquerda", options: *mrc}
+  - {code: punho_dir, label: "Extensão do punho — direita", options: *mrc}
+  - {code: punho_esq, label: "Extensão do punho — esquerda", options: *mrc}
+  - {code: quadril_dir, label: "Flexão do quadril — direita", section: Membros inferiores, options: *mrc}
+  - {code: quadril_esq, label: "Flexão do quadril — esquerda", options: *mrc}
+  - {code: joelho_dir, label: "Extensão do joelho — direita", options: *mrc}
+  - {code: joelho_esq, label: "Extensão do joelho — esquerda", options: *mrc}
+  - {code: tornozelo_dir, label: "Dorsiflexão do tornozelo — direita", options: *mrc}
+  - {code: tornozelo_esq, label: "Dorsiflexão do tornozelo — esquerda", options: *mrc}
+
+- code: phq9
+  name: PHQ-9 — Questionário sobre a Saúde do Paciente
+  area: humor
+  description: >-
+    Sintomas depressivos nas últimas 2 semanas. Total de 0 a 27. Responde o paciente.
+  instructions: >-
+    "Durante as últimas 2 semanas, com que freqüência você foi incomodado/a por qualquer
+    um dos problemas abaixo?" A pergunta de dificuldade é registrada, mas não entra no total.
+  aviso: >-
+    Qualquer resposta acima de 0 no item 9 pede avaliação clínica do risco de se ferir,
+    independentemente do total.
+  source_note: >-
+    Kroenke K et al. J Gen Intern Med. 2001;16(9):606-613. Texto oficial em português (Pfizer;
+    reprodução livre). Validação brasileira: Santos IS et al. Cad Saúde Pública. 2013;29(8):1533-1543
+  band_source: Kroenke K, Spitzer RL. Psychiatr Ann. 2002;32(9):509-515 (manual oficial do PHQ)
+  min_score: 0
+  max_score: 27
+  higher_is_worse: true
+  bands:
+  - {min: 0, max: 4, label: Nenhuma ou mínima}
+  - {min: 5, max: 9, label: Leve}
+  - {min: 10, max: 14, label: Moderada}
+  - {min: 15, max: 19, label: Moderadamente grave}
+  - {min: 20, max: 27, label: Grave}
+  items:
+  - {code: interesse, label: "1. Pouco interesse ou pouco prazer em fazer as coisas", options: &phq [{value: 0, label: "0 — Nenhuma vez"}, {value: 1, label: "1 — Vários dias"}, {value: 2, label: "2 — Mais da metade dos dias"}, {value: 3, label: "3 — Quase todos os dias"}]}
+  - {code: deprimido, label: "2. Se sentir \"para baixo\", deprimido/a ou sem perspectiva", options: *phq}
+  - {code: sono, label: "3. Dificuldade para pegar no sono ou permanecer dormindo, ou dormir mais do que de costume", options: *phq}
+  - {code: cansaco, label: "4. Se sentir cansado/a ou com pouca energia", options: *phq}
+  - {code: apetite, label: "5. Falta de apetite ou comendo demais", options: *phq}
+  - {code: culpa, label: "6. Se sentir mal consigo mesmo/a — ou achar que você é um fracasso ou que decepcionou sua família ou você mesmo/a", options: *phq}
+  - {code: concentracao, label: "7. Dificuldade para se concentrar nas coisas, como ler o jornal ou ver televisão", options: *phq}
+  - {code: lentidao, label: "8. Lentidão para se movimentar ou falar, a ponto das outras pessoas perceberem? Ou o oposto – estar tão agitado/a ou irrequieto/a que você fica andando de um lado para o outro muito mais do que de costume", options: *phq}
+  - {code: ideacao, label: "9. Pensar em se ferir de alguma maneira ou que seria melhor estar morto/a", options: *phq}
+  - code: dificuldade
+    label: "Se você assinalou qualquer um dos problemas, indique o grau de dificuldade que os mesmos lhe causaram para realizar seu trabalho, tomar conta das coisas em casa ou para se relacionar com as pessoas"
+    sem_pontos: true
+    options:
+    - {value: 0, label: "Nenhuma — Nenhuma dificuldade"}
+    - {value: 1, label: "Alguma — Alguma dificuldade"}
+    - {value: 2, label: "Muita — Muita dificuldade"}
+    - {value: 3, label: "Extrema — Extrema dificuldade"}
+
+- code: gad7
+  name: GAD-7 — Transtorno de Ansiedade Generalizada
+  area: humor
+  description: Sintomas de ansiedade nas últimas 2 semanas. Total de 0 a 21. Responde o paciente.
+  instructions: >-
+    "Durante as últimas 2 semanas, com que freqüência você foi incomodado/a pelos problemas
+    abaixo?" Para rastreio, o manual sugere avaliação a partir de 10.
+  source_note: >-
+    Spitzer RL et al. Arch Intern Med. 2006;166(10):1092-1097. Texto oficial em português
+    (Pfizer; "não é necessária permissão para reproduzir, traduzir, exibir ou distribuir")
+  band_source: Manual oficial do PHQ e do GAD-7 (cortes 5, 10 e 15)
+  min_score: 0
+  max_score: 21
+  higher_is_worse: true
+  bands:
+  - {min: 0, max: 4, label: Mínima}
+  - {min: 5, max: 9, label: Leve}
+  - {min: 10, max: 14, label: Moderada}
+  - {min: 15, max: 21, label: Grave}
+  items:
+  - {code: nervoso, label: "1. Sentir-se nervoso/a, ansioso/a ou muito tenso/a", options: *phq}
+  - {code: controlar, label: "2. Não ser capaz de impedir ou de controlar as preocupações", options: *phq}
+  - {code: preocupar, label: "3. Preocupar-se muito com diversas coisas", options: *phq}
+  - {code: relaxar, label: "4. Dificuldade para relaxar", options: *phq}
+  - {code: agitado, label: "5. Ficar tão agitado/a que se torna difícil permanecer sentado/a", options: *phq}
+  - {code: irritado, label: "6. Ficar facilmente aborrecido/a ou irritado/a", options: *phq}
+  - {code: medo, label: "7. Sentir medo como se algo horrível fosse acontecer", options: *phq}
+
+- code: gds15
+  name: Escala de Depressão Geriátrica (GDS-15)
+  area: humor
+  description: Rastreio de depressão no idoso, 15 perguntas de sim ou não. Total de 0 a 15.
+  instructions: >-
+    Cada resposta que indica depressão vale 1 ponto (o "Não" nas perguntas 1, 5, 7, 11 e 13;
+    o "Sim" nas demais). Ponto de corte 5/6 na versão brasileira.
+  source_note: >-
+    Sheikh JI, Yesavage JA. Clin Gerontol. 1986;5(1-2):165-173 (versão curta da GDS; domínio
+    público). Versão brasileira:
+    Almeida OP, Almeida SA. Arq Neuropsiquiatr. 1999;57(2B):421-426
+  band_source: Almeida e Almeida 1999 (corte 5/6, sensibilidade 85,4%, especificidade 73,9%)
+  min_score: 0
+  max_score: 15
+  higher_is_worse: true
+  bands:
+  - {min: 0, max: 5, label: Abaixo do ponto de corte}
+  - {min: 6, max: 15, label: Sugestivo de depressão (corte 5/6)}
+  items:
+  - {code: satisfeito, label: "1. Você está basicamente satisfeito com sua vida?", options: &gds_nao [{value: 0, label: "Sim — 0"}, {value: 1, label: "Não — 1 ponto"}]}
+  - {code: interesses, label: "2. Você deixou muitos de seus interesses e atividades?", options: &gds_sim [{value: 1, label: "Sim — 1 ponto"}, {value: 0, label: "Não — 0"}]}
+  - {code: vazia, label: "3. Você sente que sua vida está vazia?", options: *gds_sim}
+  - {code: aborrece, label: "4. Você se aborrece com frequência?", options: *gds_sim}
+  - {code: bom_humor, label: "5. Você se sente de bom humor a maior parte do tempo?", options: *gds_nao}
+  - {code: medo, label: "6. Você tem medo que algum mal vá lhe acontecer?", options: *gds_sim}
+  - {code: feliz, label: "7. Você se sente feliz a maior parte do tempo?", options: *gds_nao}
+  - {code: sem_saida, label: "8. Você sente que sua situação não tem saída?", options: *gds_sim}
+  - {code: em_casa, label: "9. Você prefere ficar em casa a sair e fazer coisas novas?", options: *gds_sim}
+  - {code: memoria, label: "10. Você se sente com mais problemas de memória do que a maioria?", options: *gds_sim}
+  - {code: maravilhoso, label: "11. Você acha maravilhoso estar vivo?", options: *gds_nao}
+  - {code: inutil, label: "12. Você se sente um inútil nas atuais circunstâncias?", options: *gds_sim}
+  - {code: energia, label: "13. Você se sente cheio de energia?", options: *gds_nao}
+  - {code: sem_esperanca, label: "14. Você acha que sua situação é sem esperanças?", options: *gds_sim}
+  - {code: melhor, label: "15. Você sente que a maioria das pessoas está melhor que você?", options: *gds_sim}
+
+- code: ecog
+  name: Escala de desempenho ECOG
+  area: funcional
+  description: Capacidade funcional global, de 0 (totalmente ativo) a 5 (óbito). Maior = pior.
+  source_note: >-
+    Oken MM et al. Am J Clin Oncol. 1982;5(6):649-655 (ECOG-ACRIN; domínio público). Tradução feita pela casa.
+  min_score: 0
+  max_score: 5
+  higher_is_worse: true
+  items:
+  - code: grau
+    label: Grau
+    options:
+    - {value: 0, label: "0 — Totalmente ativo; mantém todas as atividades de antes da doença sem restrição"}
+    - {value: 1, label: "1 — Restrito em atividades físicas extenuantes, mas deambula e faz trabalho leve ou sedentário (serviço leve de casa, escritório)"}
+    - {value: 2, label: "2 — Deambula e cuida de si, mas não consegue trabalhar; fora do leito mais de 50% do tempo acordado"}
+    - {value: 3, label: "3 — Autocuidado limitado; no leito ou na cadeira mais de 50% do tempo acordado"}
+    - {value: 4, label: "4 — Totalmente incapacitado; não cuida de si; totalmente restrito ao leito ou à cadeira"}
+    - {value: 5, label: "5 — Óbito"}
+
+- code: karnofsky
+  name: Escala de desempenho de Karnofsky (KPS)
+  area: funcional
+  description: Capacidade funcional global, de 100 (normal) a 0 (óbito). Maior = melhor.
+  source_note: >-
+    Karnofsky DA, Burchenal JH. In: MacLeod CM (ed). Evaluation of Chemotherapeutic Agents. Columbia
+    University Press; 1949:191-205 (ECOG-ACRIN; domínio público). Tradução feita pela casa.
+  min_score: 0
+  max_score: 100
+  higher_is_worse: false
+  items:
+  - code: nivel
+    label: Nível
+    options:
+    - {value: 100, label: "100 — Normal, sem queixas; sem evidência de doença"}
+    - {value: 90, label: "90 — Mantém a atividade normal; sinais ou sintomas menores da doença"}
+    - {value: 80, label: "80 — Atividade normal com esforço; alguns sinais ou sintomas da doença"}
+    - {value: 70, label: "70 — Cuida de si, mas não mantém a atividade normal nem trabalho ativo"}
+    - {value: 60, label: "60 — Precisa de ajuda ocasional, mas cuida da maior parte das próprias necessidades"}
+    - {value: 50, label: "50 — Precisa de ajuda considerável e de cuidado médico frequente"}
+    - {value: 40, label: "40 — Incapacitado; precisa de cuidados e ajuda especiais"}
+    - {value: 30, label: "30 — Gravemente incapacitado; internação indicada, embora a morte não seja iminente"}
+    - {value: 20, label: "20 — Muito doente; internação e suporte ativo necessários"}
+    - {value: 10, label: "10 — Moribundo"}
+    - {value: 0, label: "0 — Óbito"}
+
+- code: dor_numerica
+  name: Escala numérica de dor (0 a 10)
+  area: funcional
+  description: Intensidade da dor relatada pelo paciente, de 0 (sem dor) a 10 (pior dor imaginável).
+  source_note: Hawker GA et al. Arthritis Care Res. 2011;63(Suppl 11):S240-S252 (uso livre)
+  min_score: 0
+  max_score: 10
+  higher_is_worse: true
+  items:
+  - code: intensidade
+    label: Intensidade da dor
+    options:
+    - {value: 0, label: "0 — Sem dor"}
+    - {value: 1, label: "1"}
+    - {value: 2, label: "2"}
+    - {value: 3, label: "3"}
+    - {value: 4, label: "4"}
+    - {value: 5, label: "5"}
+    - {value: 6, label: "6"}
+    - {value: 7, label: "7"}
+    - {value: 8, label: "8"}
+    - {value: 9, label: "9"}
+    - {value: 10, label: "10 — Pior dor imaginável"}
+
+- code: tug
+  name: Timed Up and Go (TUG)
+  area: funcional
+  description: >-
+    Tempo para levantar de uma cadeira com braços, andar 3 metros, voltar e sentar.
+    Em segundos; maior = pior.
+  instructions: >-
+    Cadeira com braços; o paciente usa o calçado e o apoio de marcha habituais. Cronometre
+    do comando "vá" até sentar de novo, em ritmo confortável e seguro.
+  source_note: Podsiadlo D, Richardson S. J Am Geriatr Soc. 1991;39(2):142-148 (uso livre)
+  higher_is_worse: true
+  items:
+  - {code: segundos, label: "Tempo (segundos)", kind: numero, min: 0, max: 600}

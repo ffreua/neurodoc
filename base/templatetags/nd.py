@@ -229,6 +229,31 @@ def nd_scale_value(finding, item_code):
 
 
 @register.filter
+def nd_opcao_partes(option):
+    """Divide o rótulo de uma opção de escala em selo e texto.
+
+    Os rótulos do catálogo vêm como "3 — Disartria leve": a tela mostra o "3"
+    num selo e o resto como descrição. O selo é o que está antes do travessão,
+    e não o valor, porque há escala em que os dois diferem (a Ashworth
+    modificada tem o grau "1+"). Sem travessão, o selo é o valor.
+    """
+    rotulo = str((option or {}).get('label', ''))
+    valor = str((option or {}).get('value', ''))
+    if ' — ' in rotulo:
+        selo, texto = rotulo.split(' — ', 1)
+        return {'selo': selo.strip(), 'texto': texto.strip()}
+    return {'selo': valor, 'texto': '' if rotulo == valor else rotulo}
+
+
+@register.filter
+def nd_rotulo_area(code):
+    """Nome da subárea de uma escala, a partir do código."""
+    from exams.models import AreaDaEscala
+
+    return dict(AreaDaEscala.choices).get(code, '')
+
+
+@register.filter
 def nd_contatos_vigentes(contatos):
     """Só os contatos que ainda valem — o excluído com histórico fica de fora.
 

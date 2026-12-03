@@ -84,6 +84,9 @@ def limpar_residuo():
             ExamScaleItem.objects.filter(tenant=velha).delete()
             ExamScale.objects.filter(tenant=velha).delete()
             Membership.objects.filter(tenant=velha).delete()
+            from tenancy.models import AtuacaoNaUnidade, Unidade
+            AtuacaoNaUnidade.objects.filter(tenant=velha).delete()
+            Unidade.objects.filter(tenant=velha).delete()
             velha.delete()
     User.objects.filter(email='check-roteiro@example.invalid').delete()
 
@@ -170,6 +173,11 @@ ExamTemplate.objects.filter(tenant=nova).delete()
 ExamScaleItem.objects.filter(tenant=nova).delete()
 ExamScale.objects.filter(tenant=nova).delete()
 Membership.objects.filter(tenant=nova).delete()
+# A clínica nasce com a unidade principal (unidades, 2026-12-02), que é
+# PROTECT: sai antes da clínica.
+from tenancy.models import AtuacaoNaUnidade, Unidade
+AtuacaoNaUnidade.objects.filter(tenant=nova).delete()
+Unidade.objects.filter(tenant=nova).delete()
 nova.delete()
 usuario.delete()
 
