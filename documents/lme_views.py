@@ -47,6 +47,31 @@ def _lme_de_base(request, patient):
     ).first()
 
 
+def _guardar_cns_do_medico(request, membro, cns):
+    """A primeira LME ensina o cadastro: o CNS válido que o **próprio** médico
+    digitou vai para o registro profissional dele, se ainda estiver vazio.
+
+    O registro é da conta (vale em todas as clínicas da pessoa), e por isso a
+    tela de Equipe não o edita para quem atende em mais de uma organização —
+    esse médico não teria onde guardar o CNS. Aqui quem escreve é o dono do
+    dado, sobre o próprio cadastro, e só preenche: um CNS já cadastrado nunca
+    é trocado por um digitado na LME. A trilha leva o nome do campo, não o
+    número.
+    """
+    from audit.services import record_audit_event
+
+    numero = lme.so_digitos(cns)
+    if membro.user_id != request.user.id or not lme.cns_valido(numero):
+        return
+    atualizados = PhysicianProfile.objects.filter(user_id=membro.user_id, cns='').update(cns=numero)
+    if atualizados:
+        record_audit_event(
+            request.user, _tenant(request), 'accounts.physician_profile_saved',
+            object_type='membership', object_id=membro.id, outcome='success',
+            integrity_metadata={'campos': ['cns'], 'origem': 'lme'},
+        )
+
+
 class _LmeBase(ClinicalDocumentView):
     def _contexto(self, request, patient, encounter, form, base=None):
         return {
@@ -86,6 +111,7 @@ class _LmeBase(ClinicalDocumentView):
         except (ValueError, issuance.MissingPhysicianProfile) as exc:
             form.add_error(None, str(exc))
             return render(request, TEMPLATE, self._contexto(request, patient, encounter, form))
+        _guardar_cns_do_medico(request, membro, form.conteudo().get('medico_cns'))
         return redirect('documents:medical-detail', document_id=documento.id)
 
 

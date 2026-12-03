@@ -532,7 +532,15 @@ carimbá-la na publicação.
 #: A vitrine conta as escalas por `content.ESCALAS_POR_AREA`, conferida contra o
 #: catálogo. Só no NeuroDoc: o ProntDoc não tem o módulo de escalas.
 
-VERSION = '1.71'
+#: A **1.72** (2026-12-03, junto com o ProntDoc 1.26.0):
+#: CNES da clínica e CNS do médico **no cadastro**, puxados pela LME (2026-12-03):
+#: o CNES na Identidade da clínica (vai à unidade principal, que a LME já lia) e o
+#: CNS no registro profissional (`PhysicianProfile.cns`, migração `accounts.0007`,
+#: dígito do DATASUS em `documents.lme.cns_valido`); a primeira LME que o próprio
+#: médico salva com CNS válido preenche o cadastro dele quando vazio, sem nunca
+#: trocar o que já está lá. `check_lme_cadastro`.
+
+VERSION = '1.72'
 
 #: Nome do marco, quando houver. Aparece ao lado da versão nas telas de
 #: instalação; vazio não mostra nada, e é o padrão — inventar um apelido

@@ -204,6 +204,11 @@ class PhysicianProfile(TimestampedModel):
     professional_phone = models.CharField(max_length=16, blank=True)
     professional_email = models.EmailField(max_length=254, blank=True)
     professional_address = models.CharField(max_length=255, blank=True)
+    #: O Cartão Nacional de Saúde do médico (15 dígitos, guardado sem
+    #: pontuação). É da pessoa e vale em todas as clínicas dela, como o CRM;
+    #: a LME o pede no campo 15 e o lia só da última LME do mesmo médico na
+    #: mesma clínica — a primeira de cada clínica saía em branco.
+    cns = models.CharField('CNS', max_length=15, blank=True)
     verification_status = models.CharField(
         max_length=40, choices=VerificationStatus.choices, default=VerificationStatus.PENDING,
     )

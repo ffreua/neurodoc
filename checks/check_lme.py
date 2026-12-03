@@ -59,6 +59,10 @@ tenant = Tenant.objects.get(slug='demo-clinica-a')
 outra = Tenant.objects.exclude(id=tenant.id).filter(slug__startswith='demo-').first()
 medico = User.objects.get(email=f'doctor-a@{DOMINIO}')
 vinculo = Membership.objects.get(tenant=tenant, user=medico)
+# Salvar uma LME ensina o CNS ao cadastro do médico (2026-12-03); a limpeza
+# devolve o de antes, para o roteiro não mudar a demonstração.
+from accounts.models import PhysicianProfile  # noqa: E402
+cns_antes = PhysicianProfile.objects.filter(user=medico).values_list('cns', flat=True).first() or ''
 secretaria = User.objects.get(email=f'secretary-a@{DOMINIO}')
 paciente = Patient.objects.create(tenant=tenant, full_name='Roteiro LME Paciente', mother_name='Roteiro LME Mae',
                                   cpf='52998224725')
@@ -371,6 +375,7 @@ try:
              and 'LME' in document_kinds.TITLE[MedicalDocumentKind.LME])
 finally:
     print('=== limpeza ===')
+    PhysicianProfile.objects.filter(user=medico).update(cns=cns_antes)
     ids = [d.id for d in criados_docs]
     ids += list(MedicalDocument.objects.filter(patient__in=[paciente, outro_paciente]).values_list('id', flat=True))
     anexos = []

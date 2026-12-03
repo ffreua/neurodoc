@@ -363,6 +363,18 @@ def formatar_cpf(valor):
     return f'{d[:3]}.{d[3:6]}.{d[6:9]}-{d[9:]}' if len(d) == 11 else str(valor or '')
 
 
+def cns_valido(numero):
+    """O Cartão Nacional de Saúde pela regra do DATASUS: 15 dígitos, começando
+    por 1 ou 2 (definitivo) ou 7, 8 ou 9 (provisório), e a soma de cada dígito
+    multiplicado pelo peso 15, 14, …, 1 divisível por 11. Só para o cadastro do
+    médico: a validação da LME continua só contando os dígitos, para nenhuma
+    LME que já se emitia passar a ser recusada."""
+    numero = so_digitos(numero)
+    if len(numero) != 15 or numero[0] not in '12789':
+        return False
+    return sum(int(d) * (15 - i) for i, d in enumerate(numero)) % 11 == 0
+
+
 def formatar_cns(valor):
     d = so_digitos(valor)
     return f'{d[:3]}.{d[3:7]}.{d[7:11]}.{d[11:]}' if len(d) == 15 else str(valor or '')
@@ -578,7 +590,9 @@ def valores_iniciais(tenant, patient, physician_membership, encounter=None, base
                 inicial[chave] = anterior[chave]
     do_medico = _ultima_lme(tenant_id=tenant.id, physician=physician_membership)
     anterior = (do_medico.content_snapshot or {}) if do_medico is not None else {}
-    inicial['medico_cns'] = anterior.get('medico_cns', '')
+    # O CNS do médico vem do registro profissional (Equipe); sem ele, da
+    # última LME do médico, como antes.
+    inicial['medico_cns'] = getattr(perfil, 'cns', '') or anterior.get('medico_cns', '')
     # O CNES é do lugar (`docs/specs/2026-12-02-unidades.md`): o da unidade do
     # atendimento, ou da principal, quando cadastrado — antes da última LME
     # do médico, que pode ter sido em outra unidade.

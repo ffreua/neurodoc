@@ -93,13 +93,23 @@ class PhysicianProfileForm(forms.ModelForm):
     assinar**, com o atendimento já finalizado.
     """
 
+    #: Com folga para a máscara ("700 0000 0000 0005"): o limite de 15 do
+    #: modelo recusaria o número digitado como está no cartão antes de
+    #: `clean_cns` tirar os espaços.
+    cns = forms.CharField(
+        label='CNS do médico', required=False, max_length=20,
+        help_text='Cartão Nacional de Saúde, 15 dígitos. Vai preenchido na LME.',
+        widget=forms.TextInput(attrs={'inputmode': 'numeric', 'maxlength': '20',
+                                      'placeholder': '000 0000 0000 0000'}),
+    )
+
     class Meta:
         from accounts.models import PhysicianProfile
 
         model = PhysicianProfile
         fields = [
             'professional_name', 'crm_number', 'crm_state', 'rqe',
-            'professional_phone', 'professional_email', 'professional_address',
+            'professional_phone', 'professional_email', 'professional_address', 'cns',
         ]
         labels = {
             'professional_name': 'Nome profissional',
@@ -118,6 +128,16 @@ class PhysicianProfileForm(forms.ModelForm):
             'crm_state': forms.TextInput(attrs={'maxlength': '2', 'placeholder': 'SP'}),
             'professional_phone': forms.TextInput(attrs={'inputmode': 'tel'}),
         }
+
+    def clean_cns(self):
+        from documents.lme import cns_valido
+
+        numero = ''.join(c for c in (self.cleaned_data.get('cns') or '') if c.isdigit())
+        if numero and not cns_valido(numero):
+            raise forms.ValidationError(
+                'Este número não é um CNS válido: são 15 dígitos, começando por 1, 2, 7, 8 ou 9 '
+                '(confira no cartão ou em cns.saude.gov.br).')
+        return numero
 
     def clean_crm_state(self):
         return (self.cleaned_data.get('crm_state') or '').upper()
@@ -243,9 +263,20 @@ class ClinicProfileForm(forms.ModelForm):
     #: A ordem em que os campos aparecem. `trade_name` nasce fora do
     #: `Meta.fields`, e sem isto cairia no fim do formulário -- depois do
     #: encarregado de dados, longe do bloco que fala de identidade.
+    #: O CNES do estabelecimento, da unidade principal como o endereço: sem
+    #: ele aqui, a clínica de uma unidade só não tinha onde informá-lo, e a LME
+    #: o pedia a cada vez. Fica fora de `CAMPOS_DO_LUGAR`, que a migração das
+    #: unidades e a cópia do perfil usam (o perfil nunca teve CNES).
+    cnes = forms.CharField(
+        label='CNES', required=False, max_length=12,
+        help_text='O cadastro do estabelecimento no CNES (7 dígitos), se houver. '
+                  'Vai preenchido na LME e na guia TISS.',
+        widget=forms.TextInput(attrs={'inputmode': 'numeric', 'maxlength': '7'}),
+    )
+
     field_order = [
         'trade_name', 'address_line', 'address_district', 'city', 'state',
-        'postal_code', 'phone', 'email', 'website',
+        'postal_code', 'phone', 'email', 'cnes', 'website',
         'dpo_name', 'dpo_email', 'dpo_phone',
     ]
 
@@ -257,10 +288,13 @@ class ClinicProfileForm(forms.ModelForm):
         if principal is not None and not self.is_bound:
             for campo in CAMPOS_DO_LUGAR:
                 self.fields[campo].initial = getattr(principal, campo)
+            self.fields['cnes'].initial = principal.cnes
 
     def lugar(self):
-        """O endereço, o telefone e o e-mail digitados — para a unidade principal."""
-        return {campo: self.cleaned_data.get(campo) or '' for campo in CAMPOS_DO_LUGAR}
+        """O endereço, o telefone, o e-mail e o CNES digitados — para a unidade principal."""
+        dados = {campo: self.cleaned_data.get(campo) or '' for campo in CAMPOS_DO_LUGAR}
+        dados['cnes'] = ''.join(c for c in (self.cleaned_data.get('cnes') or '') if c.isdigit())
+        return dados
 
     def clean_trade_name(self):
         return (self.cleaned_data.get('trade_name') or '').strip()

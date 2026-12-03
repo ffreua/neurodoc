@@ -24,8 +24,11 @@ def artigo(produto):
          'atendimento) e na tela **Emitir documento**. Só o médico emite.'),
         ('**O que já vem preenchido.** Nome, nome da mãe e CPF do cadastro; peso e altura '
          'da ficha (a altura em centímetros); telefones e e-mail do contato do paciente; o '
-         'seu CNS e o CNES da sua última LME nesta clínica; e o CID-10 da primeira hipótese '
-         'do atendimento. Confira tudo: o que vier errado, corrija na tela.'),
+         '**CNES** da unidade (cadastrado em Organização → Identidade da clínica, ou na '
+         'unidade, se houver mais de uma); o seu **CNS** do registro profissional (em '
+         'Equipe) — e, se ele ainda não estiver lá, o CNS válido que você digitar na '
+         'primeira LME passa a ser guardado no seu cadastro; e o CID-10 da primeira '
+         'hipótese do atendimento. Confira tudo: o que vier errado, corrija na tela.'),
         ('**Medicamentos.** Até seis, com a quantidade de cada um dos seis meses '
          '(comprimidos, frascos, ampolas…). Ao digitar, aparece a lista do formulário do '
          'Ministério, só como sugestão: escreva o medicamento como quiser. Nome comprido '
